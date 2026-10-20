@@ -1,0 +1,14 @@
+# Makes src/exoplanets_bayesian importable from anywhere in the environment
+# (installed in editable mode via environment.yml).
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "exoplanets-bayesian"
+version = "0.1.0"
+description = "Hierarchical Bayesian mass-radius relation for small exoplanets"
+requires-python = ">=3.11"
+
+[tool.setuptools.packages.find]
+where = ["src"]

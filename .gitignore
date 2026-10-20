@@ -218,3 +218,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- Project-specific ---
+# MCMC traces and other large, regenerable results
+results/traces/*
+!results/traces/.gitkeep
+*.nc
+
+# Editor and OS files
+.vscode/
+Thumbs.db
+desktop.ini

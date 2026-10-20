@@ -1,2 +1,150 @@
 # exoplanets-bayesian
-Hierarchical Bayesian mass–radius relation for small exoplanets (PyMC, MCMC, cross-validation)
+
+Hierarchical Bayesian inference of the mass–radius relationship of small exoplanets.
+Group project for *Bayesian Statistical Methods and Data Analysis*, ETH Zurich, HS2026.
+
+**Team:** Eleni Müller, Theo Mommsen, Louis Laschinger, Mariasole Agazzi
+
+## Project
+
+Small exoplanets with similar radii can have very different masses. We ask how much
+intrinsic scatter remains in the mass–radius relation after accounting for measurement
+errors, and how reliably a planet's mass can be predicted from its radius. The main
+focus is **predictive evaluation**.
+
+- **Data:** 42 planets with radial-velocity masses and observed radii of 1–4 R⊕ from the
+  baseline sample of Wolfgang, Rogers & Ford (2016). Noisy negative mass estimates are
+  kept; entries with only upper limits are excluded.
+- **Model:** hierarchical power law with normal scatter in log mass,
+  `ln(M_i/M⊕) ~ N(α + γ ln(R_i/R⊕), σ²)`, with latent true masses and radii and Gaussian
+  measurement likelihoods in linear mass and radius. Compared against the same model
+  without intrinsic scatter.
+- **Fitting and checks:** NUTS in PyMC; trace plots, R̂, effective sample sizes,
+  divergences; prior and posterior predictive checks; prior and radius-range sensitivity;
+  parameter recovery on simulated data.
+- **Predictive evaluation:** 10-fold cross-validation with fixed, saved folds (same folds
+  for both models); held-out log predictive density, coverage and width of predictive
+  intervals.
+
+## Repository structure
+
+```
+exoplanets-bayesian/
+├── data/
+│   ├── raw/             original downloads, never edited by hand
+│   └── processed/       the final planet sample used for fitting
+├── notebooks/           exploration, one notebook per person/topic
+├── scripts/             scripts that produce the figures in the report
+├── src/exoplanets_bayesian/
+│   ├── data.py          loading and selecting the sample
+│   ├── models.py        PyMC models
+│   ├── validation.py    predictive checks, cross-validation
+│   └── plotting.py      shared plot functions
+├── results/
+│   ├── figures/         figures for the report and presentation
+│   └── traces/          MCMC traces (not committed, regenerate locally)
+├── environment.yml      shared conda environment
+└── pyproject.toml       makes src/ importable (you never need to edit it)
+```
+
+### How it fits together
+
+Data flows in one direction, from the original catalogue to the figures in the report:
+
+```
+data/raw/  →  data/processed/  →  fit models  →  results/traces/  →  results/figures/
+```
+
+The three code folders have different jobs:
+
+| Folder | Job | Runs on its own? |
+|---|---|---|
+| `src/exoplanets_bayesian/` | **The toolbox.** Functions that define *how* things are done: loading the sample, building the PyMC models, cross-validation, plot styles. Written once, used everywhere. | No, it only defines functions |
+| `scripts/` | **The final recipes.** Each script uses the toolbox to produce one result for the report, e.g. a figure. Runs top to bottom and always gives the same output. | Yes |
+| `notebooks/` | **The scratchpad.** Exploring the data, trying priors, debugging. Allowed to be messy. | Yes, interactively |
+
+Why separate `src/` from the rest? The same model is needed in many places: the main fit,
+prior and posterior predictive checks, prior sensitivity, parameter recovery and the
+10-fold cross-validation. If each notebook had its own copy, a changed prior would have to
+be updated everywhere, and the figures in the report could silently disagree. With
+`src/`, the model is defined once and everything uses the same version.
+
+### Where does my work go?
+
+| I want to… | Put it in… |
+|---|---|
+| look at the data, try an idea, debug | my own notebook in `notebooks/` |
+| write code the others will reuse (data loading, a model, a check) | `src/exoplanets_bayesian/` |
+| make a figure or table for the report | a script in `scripts/`, saving to `results/figures/` |
+| add a downloaded data file | `data/raw/`, and never edit it afterwards |
+
+A typical path: try something in a notebook, move the code that works into `src/`, then
+write a short script in `scripts/` that produces the final figure.
+
+### Using the shared code
+
+In any notebook or script, import the toolbox instead of copying code:
+
+```python
+from exoplanets_bayesian import data, models, plotting
+
+planets = data.load_sample()
+model = models.build_scatter_model(planets)
+```
+
+(The function names above are examples; they will exist once we write them.)
+
+Every figure in the report must be reproducible from code in this repository (course
+requirement, otherwise we lose 10 points). We keep the final versions in `scripts/`.
+
+## Setup (once per computer)
+
+1. Install [Git](https://git-scm.com) and Anaconda or Miniconda.
+2. Clone the repository:
+   ```
+   git clone https://github.com/Theo020202/exoplanets-bayesian.git
+   cd exoplanets-bayesian
+   ```
+3. Create and activate the environment (in the Anaconda Prompt, from the repository folder):
+   ```
+   conda env create -f environment.yml
+   conda activate exoplanets-bayesian
+   ```
+4. Set up automatic stripping of notebook outputs (avoids merge conflicts):
+   ```
+   nbstripout --install
+   ```
+5. Start Jupyter with `jupyter lab`, or select the `exoplanets-bayesian` environment as
+   the Python interpreter / kernel in VS Code.
+
+Shared code is then importable anywhere, e.g. `from exoplanets_bayesian import models`.
+
+If `environment.yml` changes, update with
+`conda env update -f environment.yml --prune`.
+
+## Daily workflow
+
+```
+git pull                      # before you start: get the others' changes
+# ... work ...
+git status                    # see what changed
+git add <files>
+git commit -m "Short description of the change"
+git push                      # share your changes
+```
+
+## Team rules
+
+- **Pull before you start, push when you stop.**
+- **Own notebooks:** name them `NN_name_topic.ipynb`, e.g. `01_theo_data_exploration.ipynb`.
+  Do not edit someone else's notebook without asking.
+- **Shared code goes into `src/`**, not copied between notebooks.
+- **Never edit files in `data/raw/`**; produce processed data with code.
+- **No large files:** MCMC traces stay in `results/traces/` and are not committed.
+- **Fix the random seeds** so results are reproducible.
+
+## Data sources
+
+- Wolfgang, Rogers & Ford (2016), *Probabilistic Mass–Radius Relationship for
+  Sub-Neptune-Sized Planets*, ApJ, 825, 19. VizieR: J/ApJ/825/19.
+- NASA Exoplanet Archive, Planetary Systems table.

@@ -1,0 +1,22 @@
+# Shared conda environment. Create it from the repository root with:
+#   conda env create -f environment.yml
+# After changing this file, everyone updates with:
+#   conda env update -f environment.yml --prune
+name: exoplanets-bayesian
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pymc=5
+  - arviz
+  - numpy
+  - scipy
+  - pandas
+  - matplotlib
+  - astroquery        # VizieR and NASA Exoplanet Archive queries
+  - jupyterlab
+  - ipykernel
+  - nbstripout        # strips notebook outputs before commits
+  - pip
+  - pip:
+      - -e .          # makes src/exoplanets_bayesian importable
