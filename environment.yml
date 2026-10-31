@@ -5,10 +5,11 @@
 name: exoplanets-bayesian
 channels:
   - conda-forge
+  - nodefaults        # only conda-forge; avoids Anaconda's "defaults" channel and its ToS
 dependencies:
   - python=3.12
   - pymc=5
-  - arviz
+  - arviz<1           # PyMC 5 needs ArviZ 0.x; ArviZ 1.x breaks "import pymc"
   - numpy
   - scipy
   - pandas
