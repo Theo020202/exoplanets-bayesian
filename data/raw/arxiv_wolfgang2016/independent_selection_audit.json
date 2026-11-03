@@ -1,0 +1,1704 @@
+[
+  {
+    "source_row": 1,
+    "name": "55 Cnc e",
+    "period_days": 0.737,
+    "m_obs": 8.09,
+    "m_err": 0.26,
+    "r_obs": 2.17,
+    "r_err": 0.098,
+    "first_reference": "McArthur(2004)",
+    "mass_radius_reference": "Nelson(2014), Gillon(2012)",
+    "note_text": "0",
+    "note_codes": [
+      0
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 2,
+    "name": "CoRoT-7 b",
+    "period_days": 0.854,
+    "m_obs": 4.73,
+    "m_err": 0.95,
+    "r_obs": 1.58,
+    "r_err": 0.064,
+    "first_reference": "Queloz(2009); Leger(2009)",
+    "mass_radius_reference": "Barros(2014)",
+    "note_text": "0",
+    "note_codes": [
+      0
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 3,
+    "name": "GJ 1214 b",
+    "period_days": 1.58,
+    "m_obs": 6.45,
+    "m_err": 0.91,
+    "r_obs": 2.65,
+    "r_err": 0.09,
+    "first_reference": "Charbonneau(2009)",
+    "mass_radius_reference": "Carter(2011)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 4,
+    "name": "GJ 3470 b",
+    "period_days": 3.337,
+    "m_obs": 13.73,
+    "m_err": 1.61,
+    "r_obs": 3.88,
+    "r_err": 0.32,
+    "first_reference": "Bonfils(2012)",
+    "mass_radius_reference": "Biddle(2014)",
+    "note_text": "0",
+    "note_codes": [
+      0
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 5,
+    "name": "HD 97658 b",
+    "period_days": 9.491,
+    "m_obs": 7.87,
+    "m_err": 0.73,
+    "r_obs": 2.34,
+    "r_err": 0.16,
+    "first_reference": "Howard(2011)",
+    "mass_radius_reference": "Dragomir(2013)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 6,
+    "name": "HIP 116454 b",
+    "period_days": 9.12,
+    "m_obs": 11.82,
+    "m_err": 1.33,
+    "r_obs": 2.53,
+    "r_err": 0.18,
+    "first_reference": "Vanderburg(2015)",
+    "mass_radius_reference": "Vanderburg(2015)",
+    "note_text": "0",
+    "note_codes": [
+      0
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 7,
+    "name": "Kepler-10 b",
+    "period_days": 0.837,
+    "m_obs": 3.33,
+    "m_err": 0.49,
+    "r_obs": 1.47,
+    "r_err": 0.02,
+    "first_reference": "Batalha(2011)",
+    "mass_radius_reference": "Dumusque(2014)",
+    "note_text": "0",
+    "note_codes": [
+      0
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 8,
+    "name": "Kepler-10 c",
+    "period_days": 45.294,
+    "m_obs": 17.2,
+    "m_err": 1.9,
+    "r_obs": 2.35,
+    "r_err": 0.06,
+    "first_reference": "Batalha(2011)",
+    "mass_radius_reference": "Dumusque(2014)",
+    "note_text": "0",
+    "note_codes": [
+      0
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 9,
+    "name": "Kepler-19 b",
+    "period_days": 9.287,
+    "m_obs": null,
+    "m_err": 20.3,
+    "r_obs": 2.21,
+    "r_err": 0.048,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Ballard(2011)",
+    "note_text": "0,4",
+    "note_codes": [
+      0,
+      4
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "upper_limit_only_notes_4",
+      "missing_measurement_or_uncertainty"
+    ]
+  },
+  {
+    "source_row": 10,
+    "name": "Kepler-20 b",
+    "period_days": 3.696,
+    "m_obs": 8.7,
+    "m_err": 2.2,
+    "r_obs": 1.91,
+    "r_err": 0.16,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Gautier(2012)",
+    "note_text": "0",
+    "note_codes": [
+      0
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 11,
+    "name": "Kepler-20 c",
+    "period_days": 10.854,
+    "m_obs": 16.1,
+    "m_err": 3.5,
+    "r_obs": 3.07,
+    "r_err": 0.25,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Gautier(2012)",
+    "note_text": "0",
+    "note_codes": [
+      0
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 12,
+    "name": "Kepler-20 d",
+    "period_days": 77.612,
+    "m_obs": null,
+    "m_err": 20.1,
+    "r_obs": 2.75,
+    "r_err": 0.23,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Gautier(2012)",
+    "note_text": "0,4",
+    "note_codes": [
+      0,
+      4
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "upper_limit_only_notes_4",
+      "missing_measurement_or_uncertainty"
+    ]
+  },
+  {
+    "source_row": 13,
+    "name": "Kepler-20 e",
+    "period_days": 6.098,
+    "m_obs": null,
+    "m_err": 3.08,
+    "r_obs": 0.868,
+    "r_err": 0.08,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Fressin(2012)",
+    "note_text": "0,4",
+    "note_codes": [
+      0,
+      4
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "observed_radius_outside_inclusive_1_to_4",
+      "upper_limit_only_notes_4",
+      "missing_measurement_or_uncertainty"
+    ]
+  },
+  {
+    "source_row": 14,
+    "name": "Kepler-20 f",
+    "period_days": 19.58,
+    "m_obs": null,
+    "m_err": 14.3,
+    "r_obs": 1.03,
+    "r_err": 0.11,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Fressin(2012)",
+    "note_text": "0,4",
+    "note_codes": [
+      0,
+      4
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "upper_limit_only_notes_4",
+      "missing_measurement_or_uncertainty"
+    ]
+  },
+  {
+    "source_row": 15,
+    "name": "Kepler-21 b",
+    "period_days": 2.786,
+    "m_obs": null,
+    "m_err": 10.4,
+    "r_obs": 1.635,
+    "r_err": 0.04,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Howell(2012)",
+    "note_text": "0,4",
+    "note_codes": [
+      0,
+      4
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "upper_limit_only_notes_4",
+      "missing_measurement_or_uncertainty"
+    ]
+  },
+  {
+    "source_row": 16,
+    "name": "Kepler-25 b",
+    "period_days": 6.239,
+    "m_obs": 9.6,
+    "m_err": 4.2,
+    "r_obs": 2.71,
+    "r_err": 0.05,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 17,
+    "name": "Kepler-37 b",
+    "period_days": 13.367,
+    "m_obs": 2.78,
+    "m_err": 3.7,
+    "r_obs": 0.32,
+    "r_err": 0.02,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "observed_radius_outside_inclusive_1_to_4"
+    ]
+  },
+  {
+    "source_row": 18,
+    "name": "Kepler-37 c",
+    "period_days": 21.302,
+    "m_obs": 3.35,
+    "m_err": 4.0,
+    "r_obs": 0.75,
+    "r_err": 0.03,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "observed_radius_outside_inclusive_1_to_4"
+    ]
+  },
+  {
+    "source_row": 19,
+    "name": "Kepler-37 d",
+    "period_days": 39.792,
+    "m_obs": 1.87,
+    "m_err": 9.08,
+    "r_obs": 1.94,
+    "r_err": 0.06,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 20,
+    "name": "Kepler-48 b",
+    "period_days": 4.778,
+    "m_obs": 3.94,
+    "m_err": 2.1,
+    "r_obs": 1.88,
+    "r_err": 0.1,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 21,
+    "name": "Kepler-48 c",
+    "period_days": 9.674,
+    "m_obs": 14.61,
+    "m_err": 2.3,
+    "r_obs": 2.71,
+    "r_err": 0.14,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 22,
+    "name": "Kepler-48 d",
+    "period_days": 42.896,
+    "m_obs": 7.93,
+    "m_err": 4.6,
+    "r_obs": 2.04,
+    "r_err": 0.11,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 23,
+    "name": "Kepler-62 b",
+    "period_days": 5.715,
+    "m_obs": null,
+    "m_err": 9.0,
+    "r_obs": 1.31,
+    "r_err": 0.04,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Borucki(2013)",
+    "note_text": "0,4",
+    "note_codes": [
+      0,
+      4
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "upper_limit_only_notes_4",
+      "missing_measurement_or_uncertainty"
+    ]
+  },
+  {
+    "source_row": 24,
+    "name": "Kepler-62 c",
+    "period_days": 12.44,
+    "m_obs": null,
+    "m_err": 4.0,
+    "r_obs": 0.54,
+    "r_err": 0.03,
+    "first_reference": "Borucki(2013)",
+    "mass_radius_reference": "Borucki(2013)",
+    "note_text": "0,4",
+    "note_codes": [
+      0,
+      4
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "observed_radius_outside_inclusive_1_to_4",
+      "upper_limit_only_notes_4",
+      "missing_measurement_or_uncertainty"
+    ]
+  },
+  {
+    "source_row": 25,
+    "name": "Kepler-62 d",
+    "period_days": 18.164,
+    "m_obs": null,
+    "m_err": 14.0,
+    "r_obs": 1.95,
+    "r_err": 0.07,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Borucki(2013)",
+    "note_text": "0,4",
+    "note_codes": [
+      0,
+      4
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "upper_limit_only_notes_4",
+      "missing_measurement_or_uncertainty"
+    ]
+  },
+  {
+    "source_row": 26,
+    "name": "Kepler-62 e",
+    "period_days": 122.39,
+    "m_obs": null,
+    "m_err": 36.0,
+    "r_obs": 1.61,
+    "r_err": 0.05,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Borucki(2013)",
+    "note_text": "0,4",
+    "note_codes": [
+      0,
+      4
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "upper_limit_only_notes_4",
+      "missing_measurement_or_uncertainty"
+    ]
+  },
+  {
+    "source_row": 27,
+    "name": "Kepler-62 f",
+    "period_days": 267.29,
+    "m_obs": null,
+    "m_err": 35.0,
+    "r_obs": 1.41,
+    "r_err": 0.07,
+    "first_reference": "Borucki(2013)",
+    "mass_radius_reference": "Borucki(2013)",
+    "note_text": "0,6",
+    "note_codes": [
+      0,
+      6
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "upper_limit_only_notes_6",
+      "missing_measurement_or_uncertainty"
+    ]
+  },
+  {
+    "source_row": 28,
+    "name": "Kepler-68 b",
+    "period_days": 5.399,
+    "m_obs": 5.97,
+    "m_err": 1.7,
+    "r_obs": 2.33,
+    "r_err": 0.02,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,3",
+    "note_codes": [
+      0,
+      3
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 29,
+    "name": "Kepler-68 c",
+    "period_days": 9.605,
+    "m_obs": 2.18,
+    "m_err": 3.5,
+    "r_obs": 1.0,
+    "r_err": 0.02,
+    "first_reference": "Batalha(2013)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,3",
+    "note_codes": [
+      0,
+      3
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 30,
+    "name": "Kepler-78 b",
+    "period_days": 0.354,
+    "m_obs": 1.69,
+    "m_err": 0.41,
+    "r_obs": 1.2,
+    "r_err": 0.09,
+    "first_reference": "Sanchis-Ojeda(2013a)",
+    "mass_radius_reference": "Howard(2013)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 31,
+    "name": "Kepler-89 b",
+    "period_days": 3.743,
+    "m_obs": 10.5,
+    "m_err": 4.6,
+    "r_obs": 1.71,
+    "r_err": 0.16,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Weiss(2013)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 32,
+    "name": "Kepler-93 b",
+    "period_days": 4.727,
+    "m_obs": 4.02,
+    "m_err": 0.68,
+    "r_obs": 1.48,
+    "r_err": 0.019,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Dressing(2015)",
+    "note_text": "0",
+    "note_codes": [
+      0
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 33,
+    "name": "Kepler-94 b",
+    "period_days": 2.508,
+    "m_obs": 10.84,
+    "m_err": 1.4,
+    "r_obs": 3.51,
+    "r_err": 0.15,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 34,
+    "name": "Kepler-95 b",
+    "period_days": 11.523,
+    "m_obs": 13.0,
+    "m_err": 2.9,
+    "r_obs": 3.42,
+    "r_err": 0.09,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 35,
+    "name": "Kepler-96 b",
+    "period_days": 16.238,
+    "m_obs": 8.46,
+    "m_err": 3.4,
+    "r_obs": 2.67,
+    "r_err": 0.22,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 36,
+    "name": "Kepler-97 b",
+    "period_days": 2.587,
+    "m_obs": 3.51,
+    "m_err": 1.9,
+    "r_obs": 1.48,
+    "r_err": 0.13,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 37,
+    "name": "Kepler-98 b",
+    "period_days": 1.542,
+    "m_obs": 3.55,
+    "m_err": 1.6,
+    "r_obs": 1.99,
+    "r_err": 0.22,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 38,
+    "name": "Kepler-99 b",
+    "period_days": 4.604,
+    "m_obs": 6.15,
+    "m_err": 1.3,
+    "r_obs": 1.48,
+    "r_err": 0.08,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 39,
+    "name": "Kepler-100 b",
+    "period_days": 6.887,
+    "m_obs": 7.34,
+    "m_err": 3.2,
+    "r_obs": 1.32,
+    "r_err": 0.04,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 40,
+    "name": "Kepler-100 c",
+    "period_days": 12.816,
+    "m_obs": 0.85,
+    "m_err": 4.0,
+    "r_obs": 2.2,
+    "r_err": 0.05,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 41,
+    "name": "Kepler-100 d",
+    "period_days": 35.333,
+    "m_obs": -4.36,
+    "m_err": 4.1,
+    "r_obs": 1.61,
+    "r_err": 0.05,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 42,
+    "name": "Kepler-101 c",
+    "period_days": 6.03,
+    "m_obs": null,
+    "m_err": 9.0,
+    "r_obs": 1.25,
+    "r_err": 0.18,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Bonomo(2014)",
+    "note_text": "0,5",
+    "note_codes": [
+      0,
+      5
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "upper_limit_only_notes_5",
+      "missing_measurement_or_uncertainty"
+    ]
+  },
+  {
+    "source_row": 43,
+    "name": "Kepler-102 d",
+    "period_days": 10.312,
+    "m_obs": 3.8,
+    "m_err": 1.8,
+    "r_obs": 1.18,
+    "r_err": 0.04,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 44,
+    "name": "Kepler-102 e",
+    "period_days": 16.146,
+    "m_obs": 8.93,
+    "m_err": 2.0,
+    "r_obs": 2.22,
+    "r_err": 0.07,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 45,
+    "name": "Kepler-102 f",
+    "period_days": 27.454,
+    "m_obs": 0.62,
+    "m_err": 3.3,
+    "r_obs": 0.88,
+    "r_err": 0.03,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "observed_radius_outside_inclusive_1_to_4"
+    ]
+  },
+  {
+    "source_row": 46,
+    "name": "Kepler-102 b",
+    "period_days": 5.287,
+    "m_obs": 0.41,
+    "m_err": 1.6,
+    "r_obs": 0.47,
+    "r_err": 0.02,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "observed_radius_outside_inclusive_1_to_4"
+    ]
+  },
+  {
+    "source_row": 47,
+    "name": "Kepler-102 c",
+    "period_days": 7.071,
+    "m_obs": -1.58,
+    "m_err": 2.0,
+    "r_obs": 0.58,
+    "r_err": 0.02,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "observed_radius_outside_inclusive_1_to_4"
+    ]
+  },
+  {
+    "source_row": 48,
+    "name": "Kepler-103 b",
+    "period_days": 15.965,
+    "m_obs": 14.11,
+    "m_err": 4.7,
+    "r_obs": 3.37,
+    "r_err": 0.09,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 49,
+    "name": "Kepler-106 b",
+    "period_days": 6.165,
+    "m_obs": 0.15,
+    "m_err": 2.8,
+    "r_obs": 0.82,
+    "r_err": 0.11,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "observed_radius_outside_inclusive_1_to_4"
+    ]
+  },
+  {
+    "source_row": 50,
+    "name": "Kepler-106 c",
+    "period_days": 13.571,
+    "m_obs": 10.44,
+    "m_err": 3.2,
+    "r_obs": 2.5,
+    "r_err": 0.32,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 51,
+    "name": "Kepler-106 d",
+    "period_days": 23.98,
+    "m_obs": -6.39,
+    "m_err": 7.0,
+    "r_obs": 0.95,
+    "r_err": 0.13,
+    "first_reference": "Batalha(2013)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "observed_radius_outside_inclusive_1_to_4"
+    ]
+  },
+  {
+    "source_row": 52,
+    "name": "Kepler-106 e",
+    "period_days": 43.844,
+    "m_obs": 11.17,
+    "m_err": 5.8,
+    "r_obs": 2.56,
+    "r_err": 0.33,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 53,
+    "name": "Kepler-109 b",
+    "period_days": 6.482,
+    "m_obs": 1.3,
+    "m_err": 5.4,
+    "r_obs": 2.37,
+    "r_err": 0.07,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 54,
+    "name": "Kepler-109 c",
+    "period_days": 21.223,
+    "m_obs": 2.22,
+    "m_err": 7.8,
+    "r_obs": 2.52,
+    "r_err": 0.07,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 55,
+    "name": "Kepler-113 b",
+    "period_days": 4.754,
+    "m_obs": 7.1,
+    "m_err": 3.3,
+    "r_obs": 1.82,
+    "r_err": 0.05,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 56,
+    "name": "Kepler-113 c",
+    "period_days": 8.925,
+    "m_obs": -4.6,
+    "m_err": 6.2,
+    "r_obs": 2.19,
+    "r_err": 0.06,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 57,
+    "name": "Kepler-131 b",
+    "period_days": 16.092,
+    "m_obs": 16.13,
+    "m_err": 3.5,
+    "r_obs": 2.41,
+    "r_err": 0.2,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 58,
+    "name": "Kepler-131 c",
+    "period_days": 25.517,
+    "m_obs": 8.25,
+    "m_err": 5.9,
+    "r_obs": 0.84,
+    "r_err": 0.07,
+    "first_reference": "Batalha(2013)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "observed_radius_outside_inclusive_1_to_4"
+    ]
+  },
+  {
+    "source_row": 59,
+    "name": "Kepler-406 b",
+    "period_days": 2.426,
+    "m_obs": 4.71,
+    "m_err": 1.7,
+    "r_obs": 1.43,
+    "r_err": 0.03,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Weiss(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 60,
+    "name": "Kepler-406 c",
+    "period_days": 4.623,
+    "m_obs": 1.53,
+    "m_err": 2.3,
+    "r_obs": 0.85,
+    "r_err": 0.03,
+    "first_reference": "Batalha(2013)",
+    "mass_radius_reference": "Weiss(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "observed_radius_outside_inclusive_1_to_4"
+    ]
+  },
+  {
+    "source_row": 61,
+    "name": "Kepler-407 b",
+    "period_days": 0.669,
+    "m_obs": 0.06,
+    "m_err": 1.2,
+    "r_obs": 1.07,
+    "r_err": 0.02,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 62,
+    "name": "Kepler-409 b",
+    "period_days": 68.958,
+    "m_obs": 2.69,
+    "m_err": 6.2,
+    "r_obs": 1.19,
+    "r_err": 0.03,
+    "first_reference": "Batalha(2013)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "0,1",
+    "note_codes": [
+      0,
+      1
+    ],
+    "included": true,
+    "exclusion_reasons": []
+  },
+  {
+    "source_row": 63,
+    "name": "Kepler-4 b",
+    "period_days": 3.213,
+    "m_obs": 24.47,
+    "m_err": 3.81,
+    "r_obs": 4.0,
+    "r_err": 0.21,
+    "first_reference": "Borucki(2010)",
+    "mass_radius_reference": "Borucki(2010)",
+    "note_text": "",
+    "note_codes": [],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv"
+    ]
+  },
+  {
+    "source_row": 64,
+    "name": "GJ 436 b",
+    "period_days": 2.64,
+    "m_obs": 25.4,
+    "m_err": 2.1,
+    "r_obs": 4.1,
+    "r_err": 0.16,
+    "first_reference": "Butler(2004)",
+    "mass_radius_reference": "Lanotte(2014)",
+    "note_text": "",
+    "note_codes": [],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv",
+      "observed_radius_outside_inclusive_1_to_4"
+    ]
+  },
+  {
+    "source_row": 65,
+    "name": "Kepler-89 c",
+    "period_days": 10.42,
+    "m_obs": 15.6,
+    "m_err": 10.6,
+    "r_obs": 4.32,
+    "r_err": 0.41,
+    "first_reference": "Batalha(2013)",
+    "mass_radius_reference": "Weiss(2013)",
+    "note_text": "",
+    "note_codes": [],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv",
+      "observed_radius_outside_inclusive_1_to_4"
+    ]
+  },
+  {
+    "source_row": 66,
+    "name": "HAT-P-11 b",
+    "period_days": 4.888,
+    "m_obs": 25.74,
+    "m_err": 2.86,
+    "r_obs": 4.73,
+    "r_err": 0.157,
+    "first_reference": "Bakos(2010)",
+    "mass_radius_reference": "Bakos(2010)",
+    "note_text": "",
+    "note_codes": [],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv",
+      "observed_radius_outside_inclusive_1_to_4"
+    ]
+  },
+  {
+    "source_row": 67,
+    "name": "CoRoT-22 b",
+    "period_days": 9.756,
+    "m_obs": null,
+    "m_err": 35.0,
+    "r_obs": 4.88,
+    "r_err": 0.28,
+    "first_reference": "Moutou(2014)",
+    "mass_radius_reference": "Moutou(2014)",
+    "note_text": "4",
+    "note_codes": [
+      4
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv",
+      "observed_radius_outside_inclusive_1_to_4",
+      "upper_limit_only_notes_4",
+      "missing_measurement_or_uncertainty"
+    ]
+  },
+  {
+    "source_row": 68,
+    "name": "Kepler-103 c",
+    "period_days": 179.61,
+    "m_obs": 36.1,
+    "m_err": 25.2,
+    "r_obs": 5.14,
+    "r_err": 0.14,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Marcy(2014)",
+    "note_text": "",
+    "note_codes": [],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv",
+      "observed_radius_outside_inclusive_1_to_4"
+    ]
+  },
+  {
+    "source_row": 69,
+    "name": "Kepler-101 b",
+    "period_days": 3.488,
+    "m_obs": 51.1,
+    "m_err": 4.9,
+    "r_obs": 5.77,
+    "r_err": 0.82,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Bonomo(2014)",
+    "note_text": "",
+    "note_codes": [],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv",
+      "observed_radius_outside_inclusive_1_to_4"
+    ]
+  },
+  {
+    "source_row": 70,
+    "name": "Kepler-63 b",
+    "period_days": 9.43,
+    "m_obs": null,
+    "m_err": 95.0,
+    "r_obs": 6.1,
+    "r_err": 0.2,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Sanchis-Ojeda(2013b)",
+    "note_text": "6",
+    "note_codes": [
+      6
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv",
+      "observed_radius_outside_inclusive_1_to_4",
+      "upper_limit_only_notes_6",
+      "missing_measurement_or_uncertainty"
+    ]
+  },
+  {
+    "source_row": 71,
+    "name": "HAT-P-26 b",
+    "period_days": 4.235,
+    "m_obs": 18.75,
+    "m_err": 2.23,
+    "r_obs": 6.33,
+    "r_err": 0.58,
+    "first_reference": "Hartman(2011)",
+    "mass_radius_reference": "Hartman(2011)",
+    "note_text": "",
+    "note_codes": [],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv",
+      "observed_radius_outside_inclusive_1_to_4"
+    ]
+  },
+  {
+    "source_row": 72,
+    "name": "CoRoT-8 b",
+    "period_days": 6.212,
+    "m_obs": 69.92,
+    "m_err": 9.53,
+    "r_obs": 6.39,
+    "r_err": 0.22,
+    "first_reference": "Borde(2010)",
+    "mass_radius_reference": "Borde(2010)",
+    "note_text": "",
+    "note_codes": [],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv",
+      "observed_radius_outside_inclusive_1_to_4"
+    ]
+  },
+  {
+    "source_row": 73,
+    "name": "Kepler-89 e",
+    "period_days": 54.32,
+    "m_obs": 35.0,
+    "m_err": 23.0,
+    "r_obs": 6.56,
+    "r_err": 0.62,
+    "first_reference": "Batalha(2013)",
+    "mass_radius_reference": "Weiss(2013)",
+    "note_text": "",
+    "note_codes": [],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv",
+      "observed_radius_outside_inclusive_1_to_4"
+    ]
+  },
+  {
+    "source_row": 74,
+    "name": "Kepler-11 b",
+    "period_days": 10.304,
+    "m_obs": 1.9,
+    "m_err": 1.2,
+    "r_obs": 1.8,
+    "r_err": 0.04,
+    "first_reference": "Lissauer(2011)",
+    "mass_radius_reference": "Lissauer(2013)",
+    "note_text": "1,2",
+    "note_codes": [
+      1,
+      2
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv"
+    ]
+  },
+  {
+    "source_row": 75,
+    "name": "Kepler-11 c",
+    "period_days": 13.024,
+    "m_obs": 2.9,
+    "m_err": 2.3,
+    "r_obs": 2.87,
+    "r_err": 0.06,
+    "first_reference": "Lissauer(2011)",
+    "mass_radius_reference": "Lissauer(2013)",
+    "note_text": "1,2",
+    "note_codes": [
+      1,
+      2
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv"
+    ]
+  },
+  {
+    "source_row": 76,
+    "name": "Kepler-11 d",
+    "period_days": 22.684,
+    "m_obs": 7.3,
+    "m_err": 1.2,
+    "r_obs": 3.12,
+    "r_err": 0.07,
+    "first_reference": "Lissauer(2011)",
+    "mass_radius_reference": "Lissauer(2013)",
+    "note_text": "1,2",
+    "note_codes": [
+      1,
+      2
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv"
+    ]
+  },
+  {
+    "source_row": 77,
+    "name": "Kepler-11 f",
+    "period_days": 46.689,
+    "m_obs": 2.0,
+    "m_err": 0.9,
+    "r_obs": 2.49,
+    "r_err": 0.06,
+    "first_reference": "Lissauer(2011)",
+    "mass_radius_reference": "Lissauer(2013)",
+    "note_text": "1,2",
+    "note_codes": [
+      1,
+      2
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv"
+    ]
+  },
+  {
+    "source_row": 78,
+    "name": "Kepler-11 g",
+    "period_days": 118.38,
+    "m_obs": null,
+    "m_err": 25.0,
+    "r_obs": 3.33,
+    "r_err": 0.07,
+    "first_reference": "Lissauer(2011)",
+    "mass_radius_reference": "Lissauer(2013)",
+    "note_text": "2,4",
+    "note_codes": [
+      2,
+      4
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv",
+      "upper_limit_only_notes_4",
+      "missing_measurement_or_uncertainty"
+    ]
+  },
+  {
+    "source_row": 79,
+    "name": "Kepler-18 b",
+    "period_days": 3.505,
+    "m_obs": 6.9,
+    "m_err": 3.4,
+    "r_obs": 2.0,
+    "r_err": 0.1,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Cochran(2011)",
+    "note_text": "1,2",
+    "note_codes": [
+      1,
+      2
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv"
+    ]
+  },
+  {
+    "source_row": 80,
+    "name": "Kepler-30 b",
+    "period_days": 29.334,
+    "m_obs": 11.3,
+    "m_err": 1.4,
+    "r_obs": 3.9,
+    "r_err": 0.2,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Sanchis-Ojeda(2012)",
+    "note_text": "1,2",
+    "note_codes": [
+      1,
+      2
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv"
+    ]
+  },
+  {
+    "source_row": 81,
+    "name": "Kepler-36 b",
+    "period_days": 13.84,
+    "m_obs": 4.45,
+    "m_err": 0.3,
+    "r_obs": 1.486,
+    "r_err": 0.035,
+    "first_reference": "Carter(2012)",
+    "mass_radius_reference": "Carter(2012)",
+    "note_text": "1,2",
+    "note_codes": [
+      1,
+      2
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv"
+    ]
+  },
+  {
+    "source_row": 82,
+    "name": "Kepler-36 c",
+    "period_days": 16.239,
+    "m_obs": 8.08,
+    "m_err": 0.53,
+    "r_obs": 3.679,
+    "r_err": 0.054,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Carter(2012)",
+    "note_text": "1,2",
+    "note_codes": [
+      1,
+      2
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv"
+    ]
+  },
+  {
+    "source_row": 83,
+    "name": "Kepler-79 b",
+    "period_days": 13.485,
+    "m_obs": 10.9,
+    "m_err": 6.7,
+    "r_obs": 3.47,
+    "r_err": 0.07,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Jontof-Hutter(2014)",
+    "note_text": "1,2",
+    "note_codes": [
+      1,
+      2
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv"
+    ]
+  },
+  {
+    "source_row": 84,
+    "name": "Kepler-79 c",
+    "period_days": 27.403,
+    "m_obs": 5.9,
+    "m_err": 2.1,
+    "r_obs": 3.72,
+    "r_err": 0.08,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Jontof-Hutter(2014)",
+    "note_text": "1,2",
+    "note_codes": [
+      1,
+      2
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv"
+    ]
+  },
+  {
+    "source_row": 85,
+    "name": "Kepler-79 e",
+    "period_days": 81.066,
+    "m_obs": 4.1,
+    "m_err": 1.2,
+    "r_obs": 3.49,
+    "r_err": 0.14,
+    "first_reference": "Batalha(2013)",
+    "mass_radius_reference": "Jontof-Hutter(2014)",
+    "note_text": "1,2",
+    "note_codes": [
+      1,
+      2
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv"
+    ]
+  },
+  {
+    "source_row": 86,
+    "name": "Kepler-88 b",
+    "period_days": 10.954,
+    "m_obs": 8.7,
+    "m_err": 2.5,
+    "r_obs": 3.78,
+    "r_err": 0.38,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Nesvorny(2013)",
+    "note_text": "2",
+    "note_codes": [
+      2
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv"
+    ]
+  },
+  {
+    "source_row": 87,
+    "name": "Kepler-138 c",
+    "period_days": 13.782,
+    "m_obs": 3.83,
+    "m_err": 1.39,
+    "r_obs": 1.61,
+    "r_err": 0.16,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Kipping(2014)",
+    "note_text": "2",
+    "note_codes": [
+      2
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv"
+    ]
+  },
+  {
+    "source_row": 88,
+    "name": "Kepler-138 d",
+    "period_days": 23.089,
+    "m_obs": 1.01,
+    "m_err": 0.38,
+    "r_obs": 1.61,
+    "r_err": 0.16,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Kipping(2014)",
+    "note_text": "2",
+    "note_codes": [
+      2
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv"
+    ]
+  },
+  {
+    "source_row": 89,
+    "name": "Kepler-289 b",
+    "period_days": 34.545,
+    "m_obs": 7.3,
+    "m_err": 6.8,
+    "r_obs": 2.15,
+    "r_err": 0.1,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Schmitt(2014)",
+    "note_text": "2",
+    "note_codes": [
+      2
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv"
+    ]
+  },
+  {
+    "source_row": 90,
+    "name": "Kepler-289 d",
+    "period_days": 66.063,
+    "m_obs": 4.0,
+    "m_err": 0.9,
+    "r_obs": 2.68,
+    "r_err": 0.17,
+    "first_reference": "Borucki(2011)",
+    "mass_radius_reference": "Schmitt(2014)",
+    "note_text": "2",
+    "note_codes": [
+      2
+    ],
+    "included": false,
+    "exclusion_reasons": [
+      "not_baseline_rv"
+    ]
+  }
+]

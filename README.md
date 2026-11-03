@@ -143,6 +143,23 @@ git push                      # share your changes
 - **No large files:** MCMC traces stay in `results/traces/` and are not committed.
 - **Fix the random seeds** so results are reproducible.
 
+## Observational data
+
+The modelling sample is `data/processed/planet_sample.csv`: 42 planets selected from
+Table 2 of Wolfgang, Rogers & Ford (2016), extracted from the paper's original arXiv v2
+source (arXiv:1504.07557v2). The CDS/VizieR files (J/ApJ/825/19) have not yet been
+downloaded or compared. Every source row's selection decision is in
+`data/processed/selection_audit.csv`. Load the sample with
+`data.load_sample()`.
+
+Source, selection rules, uncertainty conventions and provenance are documented in
+[`data/README.md`](data/README.md). Regenerate the sample, audit and
+`results/figures/mass_radius_observed.pdf` from the repository root with:
+
+```
+python scripts/01_prepare_observational_data.py
+```
+
 ## Data sources
 
 - Wolfgang, Rogers & Ford (2016), *Probabilistic Mass–Radius Relationship for

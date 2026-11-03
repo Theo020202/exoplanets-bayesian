@@ -1,0 +1,23 @@
+{
+  "paper": "Wolfgang, Rogers & Ford (2016), ApJ 825, 19",
+  "doi": "10.3847/0004-637X/825/1/19",
+  "arxiv_version": "1504.07557v2",
+  "source_url": "https://arxiv.org/src/1504.07557v2",
+  "paper_url": "https://arxiv.org/abs/1504.07557v2",
+  "access_date": "2026-11-02",
+  "source_archive_sha256": "97ea7f94407a1e3f5826392e3b37736f33a0538c17a508a0b32620fb0ae55d60",
+  "source_member": "MRpdf_accepted.tex",
+  "source_member_sha256": "22bda0d6a20f6ee8a4b038ef7418a443acf87c15c8a43576d21c6e2e49f7d11b",
+  "extraction_script_sha256": "ef1b42e312a83f9479d304bc19d28bcc1df509ca90ee0bf7f3f50b489906baf1",
+  "method": "Programmatic extraction of the original Table 2 row block; removal of TeX phantom padding; numeric parsing; original order and author-year references retained.",
+  "source_archive_included_in_handover": false,
+  "cds_files_downloaded": false,
+  "not_cds_original_files": "No file here is represented as the original CDS ReadMe, table2.dat or refs.dat.",
+  "output_sha256": {
+    "independent_count_check.json": "d304d17937137a5995db3ad39114decba2fb9063195f34da9599e07dd999ff6e",
+    "independent_selected_sample.json": "9b1132e6a582b4e120e16f80ed048e389a195a13b0af4dc64b62d9499141fee2",
+    "independent_selection_audit.json": "5a868c61f8d867075ee18e88627e0a5945e25d367f86d8f524f1646ea11b64fb",
+    "table2_arxiv_all_rows.json": "29387a85e33f62254b2875c26d3049d78c431ccffb9df4f8b6c1e224667b0c32",
+    "table2_original_rows.tex": "ed5d66de5b9352d64f12400dc297b6ae051214cfc439d4801e10fe1fb64a997f"
+  }
+}
