@@ -1,5 +1,7 @@
 """Selection-behaviour tests on ARTIFICIAL fixtures (see conftest.py)."""
 
+import hashlib
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -188,8 +190,6 @@ def test_script_without_raw_files_exits_with_message(tmp_path):
 
 
 def _fake_arxiv_json(path, rows):
-    import json
-
     path.write_text(json.dumps({"schema_version": 1, "rows": rows}))
     return path
 
@@ -221,17 +221,103 @@ def test_read_arxiv_table2_flags_inconsistent_note_codes(tmp_path):
     assert sample.empty and audit.loc[0, "status"] == "unresolved"
 
 
-def test_verify_arxiv_package_detects_missing_and_changed_files(tmp_path):
-    import json
+def _fake_arxiv_package(pkg, rows, extra_listed=()):
+    """A reduced package like the delivered one: SOURCE.json lists the full extraction
+    output, but only the table, the TeX excerpt and the script are written."""
+    pkg.mkdir()
+    _fake_arxiv_json(pkg / data.ARXIV_TABLE, rows)
+    (pkg / "table2_original_rows.tex").write_text("FAKE & rows \\\\\n")
+    (pkg / "extract_table2.py").write_text("# FAKE extraction script\n")
+    omitted = {name: f"FAKE {name}\n" for name in data.ARXIV_OMITTED}
+    hashes = {f: data.sha256_of(pkg / f) for f in (data.ARXIV_TABLE, "table2_original_rows.tex")}
+    hashes |= {name: hashlib.sha256(text.encode()).hexdigest() for name, text in omitted.items()}
+    hashes |= {name: "0" * 64 for name in extra_listed}
+    (pkg / "SOURCE.json").write_text(json.dumps({
+        "output_sha256": hashes, "extraction_script_sha256": data.sha256_of(pkg / "extract_table2.py")}))
+    return omitted
 
-    with pytest.raises(data.RawDataUnavailable):
-        data.verify_arxiv_package(tmp_path)
-    (tmp_path / "a.json").write_text("{}")
-    (tmp_path / "extract_table2.py").write_text("# fake\n")
-    (tmp_path / "SOURCE.json").write_text(json.dumps({
-        "output_sha256": {"a.json": data.sha256_of(tmp_path / "a.json")},
-        "extraction_script_sha256": data.sha256_of(tmp_path / "extract_table2.py")}))
-    data.verify_arxiv_package(tmp_path)
-    (tmp_path / "a.json").write_text("{ }")
+
+def test_reduced_arxiv_package_verifies_without_omitted_files(tmp_path):
+    pkg = tmp_path / "pkg"
+    omitted = _fake_arxiv_package(pkg, [_fake_arxiv_row(1, "FAKE-A", 1.0, 1.0, 2.0, 0.1, "0", [0])])
+    data.verify_arxiv_package(pkg)  # the three authorized omissions are absent
+    for name, text in omitted.items():  # present and unchanged: accepted, but checked
+        (pkg / name).write_text(text)
+    data.verify_arxiv_package(pkg)
+    (pkg / data.ARXIV_OMITTED[0]).write_text("altered\n")
     with pytest.raises(ValueError, match="SHA-256"):
-        data.verify_arxiv_package(tmp_path)
+        data.verify_arxiv_package(pkg)
+
+
+@pytest.mark.parametrize("required", [data.ARXIV_TABLE, "table2_original_rows.tex", "extract_table2.py", "SOURCE.json"])
+def test_arxiv_package_rejects_missing_required_file(tmp_path, required):
+    pkg = tmp_path / "pkg"
+    _fake_arxiv_package(pkg, [])
+    (pkg / required).unlink()
+    with pytest.raises(data.RawDataUnavailable):
+        data.verify_arxiv_package(pkg)
+
+
+@pytest.mark.parametrize("required", [data.ARXIV_TABLE, "table2_original_rows.tex", "extract_table2.py"])
+def test_arxiv_package_rejects_changed_required_file(tmp_path, required):
+    pkg = tmp_path / "pkg"
+    _fake_arxiv_package(pkg, [])
+    with open(pkg / required, "a") as f:
+        f.write(" ")
+    with pytest.raises(ValueError, match="SHA-256"):
+        data.verify_arxiv_package(pkg)
+
+
+def test_arxiv_package_omissions_are_not_a_general_exemption(tmp_path):
+    # Only the three named files may be absent; any other listed file stays required,
+    # and SOURCE.json must list the extracted table.
+    pkg = tmp_path / "pkg"
+    _fake_arxiv_package(pkg, [], extra_listed=("other_output.json",))
+    with pytest.raises(data.RawDataUnavailable, match="other_output.json"):
+        data.verify_arxiv_package(pkg)
+    pkg2 = tmp_path / "pkg2"
+    _fake_arxiv_package(pkg2, [])
+    src = json.loads((pkg2 / "SOURCE.json").read_text())
+    del src["output_sha256"][data.ARXIV_TABLE]
+    (pkg2 / "SOURCE.json").write_text(json.dumps(src))
+    with pytest.raises(ValueError, match="does not list"):
+        data.verify_arxiv_package(pkg2)
+
+
+@pytest.mark.parametrize("damage", ["not json", "no script hash", "no output hashes", "hash not hex", "hash not string"])
+def test_arxiv_package_rejects_malformed_source_record(tmp_path, damage):
+    # SOURCE.json has no hash of its own; it is checked for structure, with a clear ValueError.
+    pkg = tmp_path / "pkg"
+    _fake_arxiv_package(pkg, [])
+    src = json.loads((pkg / "SOURCE.json").read_text())
+    if damage == "no script hash":
+        del src["extraction_script_sha256"]
+    elif damage == "no output hashes":
+        del src["output_sha256"]
+    elif damage == "hash not hex":
+        src["output_sha256"][data.ARXIV_TABLE] = "z" * 64
+    elif damage == "hash not string":
+        src["output_sha256"][data.ARXIV_TABLE] = 12345
+    (pkg / "SOURCE.json").write_text("{ broken" if damage == "not json" else json.dumps(src))
+    with pytest.raises(ValueError):
+        data.verify_arxiv_package(pkg)
+
+
+def test_script_runs_on_reduced_arxiv_package_without_recreating_omitted_files(tmp_path):
+    pkg = tmp_path / "pkg"
+    _fake_arxiv_package(pkg, [
+        _fake_arxiv_row(1, "FAKE-A", -2.0, 3.0, 2.0, 0.1, "0,1", [0, 1]),
+        _fake_arxiv_row(2, "FAKE-B", None, 9.0, 2.0, 0.1, "0,4", [0, 4]),
+        _fake_arxiv_row(3, "FAKE-C", 4.0, 1.0, 1.0, 0.2, "0", [0]),
+    ])
+    before = sorted(p.name for p in pkg.iterdir())
+    readme = tmp_path / "README.md"
+    readme.write_text(f"{README_MARKERS[0]}\n{README_MARKERS[1]}\n")
+    out = tmp_path / "out"
+    subprocess.run([sys.executable, str(SCRIPT), "--arxiv-dir", str(pkg), "--processed-dir", str(out / "processed"),
+                    "--results-dir", str(out / "results"), "--readme", str(readme)], check=True, capture_output=True)
+    assert sorted(p.name for p in pkg.iterdir()) == before  # nothing added to the package
+    assert not {p.name for p in tmp_path.rglob("*")} & set(data.ARXIV_OMITTED)
+    sample = pd.read_csv(out / "processed" / "planet_sample.csv")
+    assert sample["name"].tolist() == ["FAKE-A", "FAKE-C"] and sample["m_obs"].tolist() == [-2.0, 4.0]
+    assert "Package checksums verified" in readme.read_text()

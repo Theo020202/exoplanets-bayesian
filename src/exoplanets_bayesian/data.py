@@ -58,6 +58,15 @@ PROVENANCE_FILE = "PROVENANCE.json"
 
 ARXIV_DIR = RAW_DIR / "arxiv_wolfgang2016"
 ARXIV_TABLE = "table2_arxiv_all_rows.json"
+# SOURCE.json lists hashes for the full extraction output. These three derived
+# same-source snapshots (an independent selection, audit and count summary made
+# by extract_table2.py) are deliberately not delivered; every other listed file
+# is required. See data/README.md, "Source and provenance".
+ARXIV_OMITTED = (
+    "independent_selected_sample.json",
+    "independent_selection_audit.json",
+    "independent_count_check.json",
+)
 # arXiv JSON field -> label used by the parsed table (CDS ReadMe labels)
 ARXIV_FIELDS = {
     "name": "Name",
@@ -127,7 +136,7 @@ SAMPLE_COLUMNS = {
     "m_err": "reported 1-sigma mass uncertainty [M_earth], > 0",
     "r_obs": "observed radius [R_earth]",
     "r_err": "reported 1-sigma radius uncertainty [R_earth], > 0",
-    "note_raw": "Note field exactly as in table2.dat",
+    "note_raw": "Note field exactly as in the source table (arXiv TeX note column, or table2.dat on the CDS route)",
     "note_codes": "parsed note codes, ';'-separated",
     "ref_1": "first reference: author-year string (arXiv route) or 1Ref code (CDS route)",
     "ref_mr": "mass, radius reference: author-year string (arXiv) or MRRef code (CDS)",
@@ -146,6 +155,7 @@ class RawDataUnavailable(RuntimeError):
 
 
 def sha256_of(path: Path) -> str:
+    """SHA-256 of a file's bytes, as 64 lowercase hex digits."""
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 16), b""):
@@ -345,33 +355,50 @@ def read_table2(path: Path) -> pd.DataFrame:
 
 
 def verify_arxiv_package(package_dir: Path = ARXIV_DIR) -> dict:
-    """Check the arXiv package against the file hashes in its SOURCE.json.
+    """Check the delivered arXiv package against the file hashes in its SOURCE.json.
 
-    SOURCE.json lists SHA-256 values for six packaged files: the five data
-    files under ``output_sha256`` and ``extract_table2.py``
-    (``extraction_script_sha256``); exactly these are checked here.
-    SOURCE.json itself carries no hash. The archive and TeX-member hashes in
-    SOURCE.json refer to files
-    not in the package and are checked only by rerunning extract_table2.py.
+    SOURCE.json lists SHA-256 values for the extraction output (``output_sha256``)
+    and for ``extract_table2.py`` (``extraction_script_sha256``). Every listed
+    file is required and must match, except the names in :data:`ARXIV_OMITTED`:
+    those may be absent, but if present they are checked too. The extracted
+    table :data:`ARXIV_TABLE` must be listed. SOURCE.json itself is only
+    checked for structure (valid JSON, both hash entries present, every hash
+    64 lowercase hex digits): it carries no hash of its own, so an edit that
+    changed a file and its recorded hash together would not be detected. Its
+    archive and TeX-member hashes refer to files not in the package and are
+    checked only by rerunning extract_table2.py.
 
-    Returns the parsed SOURCE.json. Raises :class:`RawDataUnavailable` if the
-    package is missing and ``ValueError`` if a covered file was changed.
+    Returns the parsed SOURCE.json. Raises :class:`RawDataUnavailable` if
+    SOURCE.json or a required file is missing, and ``ValueError`` if
+    SOURCE.json is malformed, the table is not listed, or a file differs from
+    its recorded hash.
     """
     package_dir = Path(package_dir)
     source_file = package_dir / "SOURCE.json"
     if not source_file.exists():
         raise RawDataUnavailable(
             f"arXiv Table 2 package not found: {source_file} is missing.\n"
-            f"Restore, unchanged, in {package_dir}: SOURCE.json, extract_table2.py and the five "
-            "data files listed under output_sha256 in SOURCE.json (see data/README.md, "
+            f"Restore, unchanged, in {package_dir}: SOURCE.json, extract_table2.py, "
+            f"{ARXIV_TABLE} and table2_original_rows.tex (see data/README.md, "
             "'Source and provenance')."
         )
-    source = json.loads(source_file.read_text())
-    expected = dict(source["output_sha256"])
-    expected["extract_table2.py"] = source["extraction_script_sha256"]
+    try:
+        source = json.loads(source_file.read_text())
+        expected = dict(source["output_sha256"])
+        script_digest = source["extraction_script_sha256"]
+    except (ValueError, KeyError, TypeError) as exc:
+        raise ValueError(f"{source_file} is not a valid provenance record: {exc!r}") from exc
+    if ARXIV_TABLE not in expected:
+        raise ValueError(f"{source_file} does not list {ARXIV_TABLE} under output_sha256.")
+    expected["extract_table2.py"] = script_digest
+    malformed = [f for f, d in expected.items() if not (isinstance(d, str) and re.fullmatch(r"[0-9a-f]{64}", d))]
+    if malformed:
+        raise ValueError(f"{source_file} has malformed SHA-256 values for {sorted(malformed)}.")
     for fname, digest in sorted(expected.items()):
         path = package_dir / fname
         if not path.exists():
+            if fname in ARXIV_OMITTED:
+                continue
             raise RawDataUnavailable(f"{path} is missing from the arXiv package.")
         if sha256_of(path) != digest:
             raise ValueError(f"{path} does not match the SHA-256 recorded in SOURCE.json.")
@@ -414,75 +441,6 @@ def read_arxiv_table2(path: Path = ARXIV_DIR / ARXIV_TABLE) -> pd.DataFrame:
         rec["parse_issues"] = "; ".join(issues)
         records.append(rec)
     return pd.DataFrame.from_records(records)
-
-
-# Reasons used by select_sample -> reasons used by the independent arXiv check.
-_INDEPENDENT_REASON = {
-    "not_rv_baseline": ("not_baseline_rv",),
-    "missing_radius": ("observed_radius_outside_inclusive_1_to_4",),
-    "radius_outside_1_4": ("observed_radius_outside_inclusive_1_to_4",),
-    "upper_limit_only": ("upper_limit_only_notes_",),
-    "missing_mass": ("missing_measurement_or_uncertainty",),
-    "invalid_mass_uncertainty": ("missing_measurement_or_uncertainty", "nonpositive_uncertainty"),
-    "invalid_radius_uncertainty": ("missing_measurement_or_uncertainty", "nonpositive_uncertainty"),
-}
-
-
-def compare_with_independent_checks(sample: pd.DataFrame, audit: pd.DataFrame, package_dir: Path = ARXIV_DIR) -> list[str]:
-    """Compare a selection with the arXiv package's independent outputs.
-
-    Checks, for all rows, name and inclusion per ``source_row`` and that our
-    first exclusion reason is among the independent reasons; for selected
-    rows, exact equality of name, order and m/r values and errors; and the
-    headline counts. Returns a list of discrepancies (empty when all agree).
-    """
-    package_dir = Path(package_dir)
-    ind_sample = json.loads((package_dir / "independent_selected_sample.json").read_text())
-    ind_audit = {r["source_row"]: r for r in json.loads((package_dir / "independent_selection_audit.json").read_text())}
-    counts = json.loads((package_dir / "independent_count_check.json").read_text())
-    problems = []
-
-    if set(audit["source_row"]) != set(ind_audit):
-        problems.append("audit rows differ from the independent audit")
-    for rec in audit.to_dict("records"):
-        ind = ind_audit.get(rec["source_row"])
-        if ind is None:
-            continue
-        if rec["name"] != ind["name"]:
-            problems.append(f"row {rec['source_row']}: name {rec['name']!r} vs {ind['name']!r}")
-        if (rec["status"] == "included") != ind["included"]:
-            problems.append(f"row {rec['source_row']} {rec['name']}: status {rec['status']} vs included={ind['included']}")
-        if rec["status"] != "included":
-            key = rec["reason"].split(" ")[0]
-            allowed = _INDEPENDENT_REASON.get(key, ())
-            if not any(r.startswith(a) for r in ind["exclusion_reasons"] for a in allowed):
-                problems.append(f"row {rec['source_row']} {rec['name']}: reason {rec['reason']!r} not in {ind['exclusion_reasons']}")
-
-    ours = sample[["source_row", "name", "m_obs", "m_err", "r_obs", "r_err"]].to_dict("records")
-    theirs = [{k: r[k] for k in ("source_row", "name", "m_obs", "m_err", "r_obs", "r_err")} for r in ind_sample]
-    if len(ours) != len(theirs):
-        problems.append(f"selected {len(ours)} rows vs {len(theirs)} independently")
-    for a, b in zip(ours, theirs):
-        if a != b:
-            problems.append(f"selected row differs: {a} vs {b}")
-
-    codes = audit["note_codes"].map(lambda s: {int(c) for c in str(s).split(";") if c})
-    baseline = codes.map(lambda c: BASELINE_NOTE in c)
-    in_range = baseline & audit["r_obs"].between(RADIUS_MIN, RADIUS_MAX)
-    ours_counts = {
-        "source_table_rows": len(audit),
-        "baseline_rv_rows": int(baseline.sum()),
-        "baseline_and_inclusive_radius_range": int(in_range.sum()),
-        "upper_limit_rows_in_that_range": int((in_range & codes.map(lambda c: bool(c & set(UPPER_LIMIT_NOTES)))).sum()),
-        "selected_rows": len(sample),
-    }
-    for k, v in ours_counts.items():
-        if counts.get(k) != v:
-            problems.append(f"count {k}: {v} vs independent {counts.get(k)}")
-    neg = sorted(sample.loc[sample["m_obs"] < 0, "name"])
-    if neg != sorted(r["name"] for r in counts["negative_mass_rows"]):
-        problems.append(f"negative-mass planets {neg} vs {counts['negative_mass_rows']}")
-    return problems
 
 
 def read_refs(path: Path) -> dict[str, str]:

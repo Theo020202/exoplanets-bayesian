@@ -32,11 +32,13 @@ focus is **predictive evaluation**.
 exoplanets-bayesian/
 ├── data/
 │   ├── raw/             original downloads, never edited by hand
-│   └── processed/       the final planet sample used for fitting
+│   ├── processed/       the final planet sample used for fitting
+│   └── simulated/       synthetic planets with known truth, for testing the model
 ├── notebooks/           exploration, one notebook per person/topic
 ├── scripts/             scripts that produce the figures in the report
 ├── src/exoplanets_bayesian/
 │   ├── data.py          loading and selecting the sample
+│   ├── simulation.py    synthetic data from the generative model
 │   ├── models.py        PyMC models
 │   ├── validation.py    predictive checks, cross-validation
 │   └── plotting.py      shared plot functions

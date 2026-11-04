@@ -1,0 +1,56 @@
+{
+  "description": "SYNTHETIC planets drawn from the model below; not observations of real planets.",
+  "files": {
+    "observations": "synthetic_observations.csv",
+    "truth": "synthetic_truth.csv"
+  },
+  "model": {
+    "logarithm": "natural",
+    "units": "M_earth, R_earth",
+    "relation": "ln M_true = alpha + gamma ln R_true + epsilon, epsilon ~ Normal(0, sigma^2)",
+    "measurement": "m_obs ~ Normal(M_true, m_err^2), r_obs ~ Normal(R_true, r_err^2), linear units",
+    "conditional_median_mass": "exp(alpha) R^gamma",
+    "conditional_mean_mass": "exp(alpha + sigma^2/2) R^gamma"
+  },
+  "parameters": {
+    "alpha": 1.0986122886681098,
+    "gamma": 1.3,
+    "sigma": 0.3
+  },
+  "n_planets": 42,
+  "seed": 42,
+  "true_radius_distribution": {
+    "type": "log-uniform",
+    "r_min": 1.0,
+    "r_max": 4.0
+  },
+  "measurement_uncertainties": {
+    "source": "data/processed/planet_sample.csv",
+    "source_sha256": "e9f673b6a02a89dc6b16643ce53cefd211a2c628d793d3e9feac9e33463a1211",
+    "n_source_pairs": 42,
+    "method": "(m_err, r_err) pairs of the real sample, resampled jointly with replacement, then scaled",
+    "m_err_scale": 1.0,
+    "r_err_scale": 1.0
+  },
+  "selection": "none: exactly n_planets generated; true radii bounded by construction, no cut on r_obs",
+  "rng": {
+    "generator": "numpy.random.default_rng",
+    "bit_generator": "PCG64",
+    "draw_order": [
+      "ln_r_true = uniform(ln r_min, ln r_max, n)",
+      "epsilon = normal(0, sigma, n)",
+      "error_pair_index = integers(0, n_pairs, n)",
+      "m_obs = normal(m_true, m_err)",
+      "r_obs = normal(r_true, r_err)"
+    ]
+  },
+  "software": {
+    "python": "3.12.16",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0"
+  },
+  "output_sha256": {
+    "synthetic_observations.csv": "0121fc45ceb22568e680d1ff09dc4c5aed79c608ecff68f963f6a0418bdcee2e",
+    "synthetic_truth.csv": "3304318477f16d80813c4f97dbd9e34310729f3f8f375cedce2c7815534ea345"
+  }
+}

@@ -9,10 +9,9 @@ Run from the repository root:
 
 Input routes (selection, validation, outputs are identical code):
   arxiv  data/raw/arxiv_wolfgang2016/: Table 2 extracted from the original
-         arXiv v2 source of Wolfgang, Rogers & Ford (2016). The six files hashed
-         in its SOURCE.json (five data files and extract_table2.py) are checked,
-         and the selection is compared with the package's independent checks;
-         any disagreement stops the run.
+         arXiv v2 source of Wolfgang, Rogers & Ford (2016). Every delivered file
+         hashed in its SOURCE.json is checked (data.verify_arxiv_package); a
+         missing or changed file stops the run.
   cds    data/raw/{ReadMe,table2.dat,refs.dat}: VizieR J/ApJ/825/19, with
          provenance in data/raw/PROVENANCE.json and a layout check against ReadMe.
 
@@ -61,7 +60,7 @@ def replace_generated_block(text: str, block: str) -> str:
     return f"{head}{BEGIN}\n{block.strip()}\n{END}{tail}"
 
 
-def render_summary(s: dict, route: str, independent_ok: bool | None) -> str:
+def render_summary(s: dict, route: str) -> str:
     def rng(r):
         return "n/a" if r is None else f"{r[0]:g} to {r[1]:g}"
 
@@ -72,8 +71,7 @@ def render_summary(s: dict, route: str, independent_ok: bool | None) -> str:
     if s["n_unresolved"]:
         lines += ["**PROVISIONAL**: some source rows are unresolved; see `data/processed/selection_audit.csv`.", ""]
     lines += [
-        f"Input route: `{route}`."
-        + {True: " Independent arXiv checks: all agree.", False: " Independent arXiv checks: FAILED.", None: ""}[independent_ok],
+        f"Input route: `{route}`." + (" Package checksums verified against `SOURCE.json`." if route == "arxiv" else ""),
         "",
         "| step | rows |",
         "|---|---|",
@@ -152,23 +150,12 @@ def main(argv=None) -> int:
     if len(audit) != len(table) or set(audit["source_row"]) != set(table["source_row"]):
         raise AssertionError("audit does not cover every source row")
 
-    independent_ok = None
-    if args.source == "arxiv":
-        problems = data.compare_with_independent_checks(sample, audit, args.arxiv_dir)
-        if problems:
-            print("ERROR: selection disagrees with the independent arXiv checks:", file=sys.stderr)
-            for p in problems:
-                print(f"  - {p}", file=sys.stderr)
-            print("No outputs were written.", file=sys.stderr)
-            return 1
-        independent_ok = True
-
     args.processed_dir.mkdir(parents=True, exist_ok=True)
     sample.to_csv(args.processed_dir / "planet_sample.csv", index=False)
     audit.to_csv(args.processed_dir / "selection_audit.csv", index=False)
 
     s = data.summarise(sample, audit)
-    block = render_summary(s, args.source, independent_ok)
+    block = render_summary(s, args.source)
     args.readme.write_text(replace_generated_block(readme_text, block), encoding="utf-8")
 
     fig_dir = args.results_dir / "figures"
