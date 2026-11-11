@@ -138,8 +138,8 @@ def test_processed_files_match_fresh_selection(selection, tmp_path):
     if not (data.SAMPLE_PATH.exists() and data.AUDIT_PATH.exists()):
         pytest.skip("processed sample not generated yet")
     sample, audit = selection
-    sample.to_csv(tmp_path / "s.csv", index=False)
-    audit.to_csv(tmp_path / "a.csv", index=False)
+    sample.to_csv(tmp_path / "s.csv", index=False, lineterminator="\n")
+    audit.to_csv(tmp_path / "a.csv", index=False, lineterminator="\n")
     assert (tmp_path / "s.csv").read_bytes() == data.SAMPLE_PATH.read_bytes()
     assert (tmp_path / "a.csv").read_bytes() == data.AUDIT_PATH.read_bytes()
     loaded = data.load_sample()

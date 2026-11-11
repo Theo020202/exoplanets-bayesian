@@ -220,10 +220,10 @@ def write_simulation(obs: pd.DataFrame, truth: pd.DataFrame, record: dict, out_d
     if out_dir.resolve() in (data.RAW_DIR.resolve(), data.PROCESSED_DIR.resolve()):
         raise ValueError(f"refusing to write synthetic data into {out_dir}; real data lives there")
     out_dir.mkdir(parents=True, exist_ok=True)
-    obs.to_csv(out_dir / OBS_FILE, index=False)
-    truth.to_csv(out_dir / TRUTH_FILE, index=False)
+    obs.to_csv(out_dir / OBS_FILE, index=False, lineterminator="\n")
+    truth.to_csv(out_dir / TRUTH_FILE, index=False, lineterminator="\n")
     record = {**record, "output_sha256": {f: data.sha256_of(out_dir / f) for f in (OBS_FILE, TRUTH_FILE)}}
-    (out_dir / CONFIG_FILE).write_text(json.dumps(record, indent=2) + "\n")
+    (out_dir / CONFIG_FILE).write_text(json.dumps(record, indent=2) + "\n", newline="\n")
     return record
 
 

@@ -169,7 +169,7 @@ def _read_provenance(raw_dir: Path) -> dict:
 
 
 def _write_provenance(raw_dir: Path, prov: dict) -> None:
-    (raw_dir / PROVENANCE_FILE).write_text(json.dumps(prov, indent=2, sort_keys=True) + "\n")
+    (raw_dir / PROVENANCE_FILE).write_text(json.dumps(prov, indent=2, sort_keys=True) + "\n", newline="\n")
 
 
 def _download(url: str, dest: Path, timeout: float) -> None:

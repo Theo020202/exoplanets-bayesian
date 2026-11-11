@@ -242,7 +242,7 @@ def test_reduced_arxiv_package_verifies_without_omitted_files(tmp_path):
     omitted = _fake_arxiv_package(pkg, [_fake_arxiv_row(1, "FAKE-A", 1.0, 1.0, 2.0, 0.1, "0", [0])])
     data.verify_arxiv_package(pkg)  # the three authorized omissions are absent
     for name, text in omitted.items():  # present and unchanged: accepted, but checked
-        (pkg / name).write_text(text)
+        (pkg / name).write_text(text, newline="\n")
     data.verify_arxiv_package(pkg)
     (pkg / data.ARXIV_OMITTED[0]).write_text("altered\n")
     with pytest.raises(ValueError, match="SHA-256"):

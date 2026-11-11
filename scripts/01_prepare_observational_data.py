@@ -133,6 +133,7 @@ def main(argv=None) -> int:
     ap.add_argument("--offline", action="store_true", help="CDS: do not attempt any download")
     ap.add_argument("--timeout", type=float, default=20.0, help="CDS: seconds per download attempt")
     args = ap.parse_args(argv)
+    sys.stdout.reconfigure(encoding="utf-8")  # summary contains ≤ and R⊕
 
     try:
         readme_text = args.readme.read_text(encoding="utf-8")
@@ -151,12 +152,12 @@ def main(argv=None) -> int:
         raise AssertionError("audit does not cover every source row")
 
     args.processed_dir.mkdir(parents=True, exist_ok=True)
-    sample.to_csv(args.processed_dir / "planet_sample.csv", index=False)
-    audit.to_csv(args.processed_dir / "selection_audit.csv", index=False)
+    sample.to_csv(args.processed_dir / "planet_sample.csv", index=False, lineterminator="\n")
+    audit.to_csv(args.processed_dir / "selection_audit.csv", index=False, lineterminator="\n")
 
     s = data.summarise(sample, audit)
     block = render_summary(s, args.source)
-    args.readme.write_text(replace_generated_block(readme_text, block), encoding="utf-8")
+    args.readme.write_text(replace_generated_block(readme_text, block), encoding="utf-8", newline="\n")
 
     fig_dir = args.results_dir / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,3 @@
+# Data files are checksummed (see data/README.md), so Git must not convert their
+# line endings on checkout, e.g. on Windows with core.autocrlf=true.
+data/** -text
