@@ -1,4 +1,4 @@
-"""Prior predictive check of the mass-radius model (work package 2).
+"""Prior predictive check of the mass-radius model (Person 2).
 
 Run from the repository root:
 

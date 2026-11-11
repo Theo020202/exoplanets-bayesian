@@ -1,4 +1,4 @@
-"""PyMC model of the mass-radius relation (work package 2).
+"""PyMC model of the mass-radius relation (Person 2).
 
 Hierarchical model, natural logarithms, Earth units. Normal(mean, sd) is
 written with the standard deviation, as in PyMC::
