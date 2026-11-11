@@ -17,6 +17,7 @@ dependencies:
   - astroquery        # VizieR and NASA Exoplanet Archive queries
   - jupyterlab
   - ipykernel
+  - ipywidgets        # sampling progress bars in notebooks
   - nbstripout        # strips notebook outputs before commits
   - pip
   - pip:
