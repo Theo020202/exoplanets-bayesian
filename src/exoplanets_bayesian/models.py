@@ -88,6 +88,57 @@ def build_model(sample: pd.DataFrame, train_idx=None) -> pm.Model:
     return model
 
 
+def build_no_scatter_model(sample: pd.DataFrame, train_idx=None) -> pm.Model:
+    """Build the mass-radius model with sigma fixed to zero."""
+    arr = _arrays(sample)
+    n = len(sample)
+    train = _indices(train_idx, n, "train_idx")
+
+    with pm.Model(coords={"planet": np.arange(n), "train": train}) as model:
+        alpha = pm.Normal(
+            "alpha",
+            mu=PRIORS["alpha_mu"],
+            sigma=PRIORS["alpha_sigma"],
+        )
+        gamma = pm.Normal(
+            "gamma",
+            mu=PRIORS["gamma_mu"],
+            sigma=PRIORS["gamma_sigma"],
+        )
+
+        ln_radius = pm.Normal(
+            "ln_radius_latent",
+            mu=PRIORS["ln_r_mu"],
+            sigma=PRIORS["ln_r_sigma"],
+            dims="planet",
+            initval=np.log(arr["r_obs"]),
+        )
+
+        ln_mass = pm.Deterministic(
+            "ln_mass_latent",
+            alpha + gamma * ln_radius,
+            dims="planet",
+        )
+
+        pm.Normal(
+            "radius_obs",
+            mu=pm.math.exp(ln_radius),
+            sigma=arr["r_err"],
+            observed=arr["r_obs"],
+            dims="planet",
+        )
+
+        pm.Normal(
+            "mass_obs",
+            mu=pm.math.exp(ln_mass[train]),
+            sigma=arr["m_err"][train],
+            observed=arr["m_obs"][train],
+            dims="train",
+        )
+
+    return model
+
+
 def fit_model(sample: pd.DataFrame, train_idx=None, *,
               draws: int = 1000, tune: int = 1000, chains: int = 4, random_seed=None,
               **sample_kwargs) -> az.InferenceData:
@@ -98,6 +149,33 @@ def fit_model(sample: pd.DataFrame, train_idx=None, *,
     model = build_model(sample, train_idx)
     with model:
         idata = pm.sample(draws=draws, tune=tune, chains=chains, random_seed=random_seed, **sample_kwargs)
+    train = _indices(train_idx, len(sample), "train_idx")
+    idata.posterior.attrs["train_idx"] = json.dumps(train.tolist())
+    return idata
+
+
+def fit_no_scatter_model(
+    sample: pd.DataFrame,
+    train_idx=None,
+    *,
+    draws: int = 1000,
+    tune: int = 1000,
+    chains: int = 4,
+    random_seed=None,
+    **sample_kwargs,
+) -> az.InferenceData:
+    """Fit the mass-radius model without intrinsic scatter."""
+    model = build_no_scatter_model(sample, train_idx)
+
+    with model:
+        idata = pm.sample(
+            draws=draws,
+            tune=tune,
+            chains=chains,
+            random_seed=random_seed,
+            **sample_kwargs,
+        )
+
     train = _indices(train_idx, len(sample), "train_idx")
     idata.posterior.attrs["train_idx"] = json.dumps(train.tolist())
     return idata
@@ -131,3 +209,74 @@ def predict_heldout(idata: az.InferenceData, sample: pd.DataFrame, test_idx, ran
     m_err = sample["m_err"].to_numpy(dtype=float)[test]
     rng = np.random.default_rng(random_seed)
     return m_true + m_err * rng.standard_normal(m_true.shape)
+
+
+def predict_heldout_true_mass(
+    idata: az.InferenceData,
+    sample: pd.DataFrame,
+    test_idx,
+) -> np.ndarray:
+    """Posterior draws of true masses for held-out planets, without measurement noise."""
+    n = len(sample)
+    test = _indices(test_idx, n, "test_idx")
+    if "train_idx" not in idata.posterior.attrs:
+        raise ValueError("idata has no train_idx; fit it with fit_model so held-out planets can be checked")
+    train = set(json.loads(idata.posterior.attrs["train_idx"]))
+    leaked = sorted(train.intersection(test.tolist()))
+    if leaked:
+        raise ValueError(f"test planets {leaked} were part of the fit (train_idx); their masses are not held out")
+    fitted_r_obs = idata.observed_data["radius_obs"].values
+    if fitted_r_obs.shape != (n,) or not np.array_equal(fitted_r_obs, sample["r_obs"].to_numpy(dtype=float)):
+        raise ValueError("idata was fitted on a different sample, or the rows are in a different order")
+
+    ln_mass = idata.posterior["ln_mass_latent"].values          # (chain, draw, planet)
+    return np.exp(ln_mass.reshape(-1, n)[:, test])
+
+
+def predict_heldout_no_scatter(
+    idata: az.InferenceData,
+    sample: pd.DataFrame,
+    test_idx,
+    random_seed=None,
+) -> np.ndarray:
+    """Posterior predictive draws without intrinsic scatter."""
+    m_true = predict_heldout_true_mass_no_scatter(idata, sample, test_idx)
+    test = _indices(test_idx, len(sample), "test_idx")
+    m_err = sample["m_err"].to_numpy(dtype=float)[test]
+    rng = np.random.default_rng(random_seed)
+    return m_true + m_err * rng.standard_normal(m_true.shape)
+
+
+def predict_heldout_true_mass_no_scatter(
+    idata: az.InferenceData,
+    sample: pd.DataFrame,
+    test_idx,
+) -> np.ndarray:
+    """Posterior draws of true masses without intrinsic scatter or measurement noise."""
+    n = len(sample)
+    test = _indices(test_idx, n, "test_idx")
+
+    if "train_idx" not in idata.posterior.attrs:
+        raise ValueError(
+            "idata has no train_idx; fit it with fit_no_scatter_model"
+        )
+
+    train = set(json.loads(idata.posterior.attrs["train_idx"]))
+    leaked = sorted(train.intersection(test.tolist()))
+    if leaked:
+        raise ValueError(
+            f"test planets {leaked} were part of the fit"
+        )
+
+    fitted_r_obs = idata.observed_data["radius_obs"].values
+    expected_r_obs = sample["r_obs"].to_numpy(dtype=float)
+    if fitted_r_obs.shape != (n,) or not np.array_equal(
+        fitted_r_obs, expected_r_obs
+    ):
+        raise ValueError(
+            "idata was fitted on a different sample, "
+            "or the rows are in a different order"
+        )
+
+    ln_mass = idata.posterior["ln_mass_latent"].values
+    return np.exp(ln_mass.reshape(-1, n)[:, test])
