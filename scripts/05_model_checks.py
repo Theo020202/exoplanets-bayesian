@@ -1,0 +1,351 @@
+"""Model checks of both mass-radius models: MCMC convergence, posterior predictive check, sensitivity.
+
+Run from the repository root (about 10 minutes; about 1 minute without the
+sensitivity analysis, which fits the model 16 more times):
+
+    python scripts/05_model_checks.py
+    python scripts/05_model_checks.py --no-sensitivity
+
+Fits the model with intrinsic scatter and the model without it to all 42
+planets, with the same sampler settings as the cross-validation
+(scripts/04_cross_validate_models.py), and then
+
+1. checks the convergence: divergences, R-hat and the effective sample size
+   (ESS). Thresholds and their meaning: src/exoplanets_bayesian/diagnostics.py.
+2. runs the posterior predictive check: replicates the observed masses from the
+   posterior and compares them with the real data. Method and test statistics:
+   src/exoplanets_bayesian/diagnostics.py. Three cases:
+       (a) scatter model, same planets      new measurement noise only: checks the
+                                            measurement model (passes almost by construction)
+       (b) scatter model, new planets       new planets from the population: checks
+                                            the relation and the intrinsic scatter
+       (b) no-scatter model, new planets    the same without intrinsic scatter
+3. checks the sensitivity of the model with scatter to the priors (one prior
+   changed at a time) and to the radius range (the sample filtered to narrower
+   ranges, fitted with target_accept=0.95: the smaller samples gave divergences
+   with the default step size). Variants and measures: src/exoplanets_bayesian/diagnostics.py.
+
+Writes
+    results/convergence_summary.csv   R-hat, ESS and Monte Carlo errors of the
+                                      population parameters, one row per model
+                                      and parameter
+    results/convergence_sampler.csv   divergences, tree depth, BFMI and the worst
+                                      R-hat / ESS over all variables, one row per model
+    results/ppc_p_values.csv          posterior predictive p-values, one row per case
+    results/ppc_intervals.csv         90% predictive interval of every planet under (b)
+                                      and whether the real mass is inside, per model
+    results/sensitivity_priors.csv    posterior, shift, width, convergence and chi2
+    results/sensitivity_radius.csv    p-value per prior variant / radius range
+    results/figures/trace_scatter_model.pdf
+    results/figures/trace_no_scatter_model.pdf
+    results/figures/ppc_test_statistics.pdf
+    results/figures/ppc_mass_distribution.pdf
+    results/figures/ppc_intervals.pdf
+    results/figures/sensitivity_priors.pdf
+    results/figures/sensitivity_radius.pdf
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+import matplotlib  # noqa: E402
+
+matplotlib.use("Agg")
+import arviz as az  # noqa: E402
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+
+from exoplanets_bayesian import data, diagnostics, models  # noqa: E402
+
+RESULTS = ROOT / "results"
+
+# Population parameters (what the report is about) and the latent per-planet
+# variables. The latent ones are checked too: the held-out predictions of the
+# cross-validation are built from ln_mass_latent.
+MODELS = {
+    "scatter": {
+        "fit": models.fit_model,
+        "params": ["alpha", "gamma", "sigma"],
+        "latent": ["ln_radius_latent", "z", "ln_mass_latent"],
+        "title": "Model with intrinsic scatter",
+    },
+    "no_scatter": {
+        "fit": models.fit_no_scatter_model,
+        "params": ["alpha", "gamma"],
+        "latent": ["ln_radius_latent", "ln_mass_latent"],
+        "title": "Model without intrinsic scatter",
+    },
+}
+
+LABELS = {"alpha": r"$\alpha$", "gamma": r"$\gamma$", "sigma": r"$\sigma$"}
+LEVEL = 0.9          # 90% within 90% of prediction
+LOG_STATISTICS = ("chi2 around relation",)   # spans orders of magnitude: plotted as log10
+
+
+def save(fig, name):
+    out = RESULTS / "figures" / name
+    out.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out, metadata={"CreationDate": None})
+    plt.close(fig)
+    print(f"wrote {out.relative_to(ROOT)}")
+
+
+# ---------------------------------------------------------------- 1. convergence
+
+def plot_trace(idata, params, title):
+    """Trace plot: left, the posterior density of each chain (x-axis: param); right, the draws in order (x-axis nr. of draw)
+
+    Converged chains overlap on the left, and on the right look chaotic witout trend and no chain stuck.
+    Black ticks at the bottom mark divergent draws.
+    """
+    axes = az.plot_trace(idata, var_names=params, compact=False,
+                         figsize=(9, 2.2 * len(params)), backend_kwargs={"constrained_layout": True})
+    for row, name in zip(axes, params):
+        row[0].set_title(f"{LABELS[name]}: posterior per chain", fontsize=10)
+        row[1].set_title(f"{LABELS[name]}: draws in order (one colour per chain)", fontsize=10)
+        row[1].set_xlabel("draw")
+    fig = axes[0, 0].figure
+    fig.suptitle(title, fontsize=11)
+    return fig
+
+
+def check_convergence(fits, seed):
+    """Convergence report, tables and trace plots of every fitted model."""
+    summary_rows, sampler_rows = [], []
+    for name, idata in fits.items():
+        spec = MODELS[name]
+        diagnostics.print_report(spec["title"], idata, spec["params"], spec["latent"])
+
+        # R-hat, ESS and Monte Carlo error of the population parameters.
+        # mcse_mean ~ sd / sqrt(ess_bulk) is the error of the posterior mean due to
+        # the finite number of draws; it must be small compared with sd.
+        # round_to="none": the default rounding to 2 decimals hides R-hat values like 1.006.
+        table = az.summary(idata, var_names=spec["params"], round_to="none")
+        table = table[["mean", "sd", "hdi_3%", "hdi_97%", "mcse_mean", "mcse_sd",
+                       "ess_bulk", "ess_tail", "r_hat"]]
+        summary_rows.append(table.rename_axis("parameter").reset_index().assign(model=name))
+
+        # Sampler warnings and the worst R-hat / ESS over all variables
+        # (population parameters and the latent per-planet variables).
+        everything = spec["params"] + spec["latent"]
+        worst = diagnostics.worst_case(idata, everything)
+        stats = diagnostics.sampler_stats(idata)
+        checks = diagnostics.check_convergence(idata, everything)
+        sampler_rows.append({
+            "model": name,
+            "chains": stats["chains"],
+            "draws_per_chain": stats["draws_per_chain"],
+            "seed": seed,
+            "divergences": stats["divergences"],
+            "max_tree_depth": stats["max_tree_depth"],
+            "draws_at_max_tree_depth": stats["draws_at_max_tree_depth"],
+            "min_bfmi": stats["min_bfmi"],
+            "max_r_hat": worst["max_r_hat"].max(),
+            "max_r_hat_variable": worst.loc[worst["max_r_hat"].idxmax(), "worst_element"],
+            "min_ess_bulk": worst["min_ess_bulk"].min(),
+            "min_ess_tail": worst["min_ess_tail"].min(),
+            "all_checks_passed": all(checks.values()),
+        })
+
+        save(plot_trace(idata, spec["params"], spec["title"]), f"trace_{name}_model.pdf")
+        print()
+
+    summary = pd.concat(summary_rows, ignore_index=True)
+    summary = summary[["model", "parameter"] + [c for c in summary.columns if c not in ("model", "parameter")]]
+    summary.round(4).to_csv(RESULTS / "convergence_summary.csv", index=False, lineterminator="\n")
+    pd.DataFrame(sampler_rows).round(4).to_csv(RESULTS / "convergence_sampler.csv", index=False, lineterminator="\n")
+    print("wrote results/convergence_summary.csv and results/convergence_sampler.csv\n")
+
+
+# ------------------------------------------------------ 2. posterior predictive check
+
+def plot_mass_distribution(ax, m_rep, m_obs, title, rng, n_lines=100):
+    """Density of the 42 masses: 100 replicated data sets (blue) against the real data (black)."""
+    bins = np.linspace(-10, 40, 26)   # 2 Earth masses wide
+    centres = (bins[:-1] + bins[1:]) / 2
+    for i in rng.choice(len(m_rep), n_lines, replace=False): #picks 100 random sets, 4000 would be impossible to see
+        ax.plot(centres, np.histogram(m_rep[i], bins, density=True)[0], color="C0", alpha=0.08)
+    ax.plot(centres, np.histogram(m_obs, bins, density=True)[0], color="k", lw=2, label="real data")
+    ax.set_title(title, fontsize=10)
+    ax.set_xlabel(r"observed mass [$M_\oplus$]")
+    ax.set_yticks([])
+
+
+def plot_test_statistics(axes_row, t_rep, t_obs, p, label):
+    """One panel per statistic: replicated values (blue) and the real value (red)."""
+    for ax, col in zip(axes_row, diagnostics.STATISTICS):
+        rep, obs = t_rep[col].to_numpy(dtype=float), t_obs[col].to_numpy(dtype=float)
+        if col in LOG_STATISTICS:
+            rep, obs = np.log10(rep), np.log10(obs)
+        ax.hist(rep, bins=40, color="C0", alpha=0.6, label="replicated")
+        if np.ptp(obs) == 0:     # same value for every draw: a line
+            ax.axvline(obs[0], color="C3", lw=2, label="real data")
+        else:                    # chi2 depends on the parameter draw: a histogram
+            ax.hist(obs, bins=40, color="C3", alpha=0.5, label="real data")
+        ax.set_title(f"{col}, p = {p[col]:.2f}", fontsize=9)
+        ax.set_xlabel(("log10 " if col in LOG_STATISTICS else "") + col, fontsize=8)
+        ax.set_yticks([])
+    axes_row[0].set_ylabel(label, fontsize=9)
+
+
+def plot_intervals(ax, table, title):
+    """Predictive interval of each planet's observed mass; red points lie outside."""
+    #errorbars show 90% around the median of the rep mass, the dot is where real mass is -> the real mass should be
+    #within 90% of the reproduced mass for about 90% of the planets
+    t = table.sort_values("r_obs")
+    ax.errorbar(t["r_obs"], t["median"], yerr=[t["median"] - t["lower"], t["upper"] - t["median"]],
+                fmt="none", color="C0", alpha=0.5, capsize=2, label=f"{LEVEL:.0%} predictive interval")
+    ax.scatter(t["r_obs"], t["m_obs"], c=np.where(t["inside"], "k", "C3"), s=15, zorder=3,
+               label="real mass (red: outside)")
+    ax.axhline(0, color="grey", lw=0.6, ls="--")
+    ax.set_title(f"{title}: {t['inside'].mean():.0%} of planets inside", fontsize=10)
+    ax.set_xlabel(r"observed radius [$R_\oplus$]")
+
+
+def posterior_predictive_check(fits, sample, seed):
+    """p-values, figures and per-planet intervals of the three cases (a), (b), (b) no scatter."""
+    m_obs = sample["m_obs"].to_numpy(dtype=float)
+    idata, idata_ns = fits["scatter"], fits["no_scatter"]
+
+    # (label, short name, replicated data, posterior used for chi2)
+    cases = [
+        ("(a) scatter model, same planets", "scatter_same_planets",
+         diagnostics.replicate_same_planets(idata, sample, seed=seed), idata),
+        ("(b) scatter model, new planets", "scatter_new_planets",
+         diagnostics.replicate_new_planets(idata, sample, seed=seed), idata),
+        ("(b) no-scatter model, new planets", "no_scatter_new_planets",
+         diagnostics.replicate_new_planets(idata_ns, sample, seed=seed), idata_ns),   #without intrinsic scatter
+    ]
+    m_rep = cases[0][2]
+    print("replicated data sets:", m_rep.shape[0], "x", m_rep.shape[1], "planets") #checks that the replicated shapes work
+
+    # test statistics and p-values
+    fig_t, axes_t = plt.subplots(len(cases), len(diagnostics.STATISTICS), figsize=(16, 2.6 * len(cases)),
+                                 constrained_layout=True)
+    p_rows = []
+    for row, (label, short, m_rep, post) in zip(axes_t, cases):
+        alpha, gamma = diagnostics.draws(post.posterior, "alpha"), diagnostics.draws(post.posterior, "gamma")
+        t_rep, t_obs, p = diagnostics.p_values(m_rep, sample, alpha, gamma)
+        plot_test_statistics(row, t_rep, t_obs, p, label)
+        p_rows.append({"case": short, **p.to_dict()})
+        print(f"{label}: " + ", ".join(f"{k} {v:.2f}" for k, v in p.items()))
+    # p near 0.5: the real data are typical for the model; below ~0.05 or above ~0.95: poorly reproduced.
+    # As no scatter model chi2 is zero, the masses lie too close to the relation, compared to the observed masses.
+    axes_t[0, 0].legend(fontsize=8)
+    fig_t.suptitle("Posterior predictive test statistics: p = P(T_rep >= T_obs)", fontsize=11)
+    save(fig_t, "ppc_test_statistics.pdf")
+
+    #histograms of the mass distribution of the recovered data and the real data
+    fig_d, axes_d = plt.subplots(1, len(cases), figsize=(15, 3.5), sharey=True, constrained_layout=True)
+    for ax, (label, _, m_rep, _) in zip(axes_d, cases):
+        plot_mass_distribution(ax, m_rep, m_obs, label, np.random.default_rng(seed))
+    axes_d[0].legend()
+    print("real masses above 40 M_earth (outside the plot):", int((m_obs > 40).sum())) #checks that no mass is outside our range
+    save(fig_d, "ppc_mass_distribution.pdf")
+
+    # planet by planet, under (b)
+    fig_i, axes_i = plt.subplots(1, 2, figsize=(14, 4.5), sharey=True, constrained_layout=True)
+    interval_tables = []
+    for ax, (label, short, m_rep, _), title in zip(axes_i, cases[1:], ("model with scatter", "model without scatter")):
+        table = diagnostics.predictive_intervals(m_rep, sample, LEVEL)
+        plot_intervals(ax, table, title)
+        interval_tables.append(table.assign(model=short.removesuffix("_new_planets")))
+        print(f"{title}: {table['inside'].mean():.0%} of the real masses inside their {LEVEL:.0%} interval")
+    axes_i[0].set_ylabel(r"observed mass [$M_\oplus$]")
+    axes_i[0].legend(fontsize=8, loc="upper left")
+    save(fig_i, "ppc_intervals.pdf")
+
+    pd.DataFrame(p_rows).round(4).to_csv(RESULTS / "ppc_p_values.csv", index=False, lineterminator="\n")
+    intervals = pd.concat(interval_tables).rename_axis("planet").reset_index()
+    intervals = intervals[["model", "planet", "r_obs", "m_obs", "lower", "median", "upper", "inside"]]
+    intervals.round(4).to_csv(RESULTS / "ppc_intervals.csv", index=False, lineterminator="\n")
+    print("wrote results/ppc_p_values.csv and results/ppc_intervals.csv")
+
+
+# ---------------------------------------------------------------- 3. sensitivity
+
+def plot_forest(table, title, reference, params):
+    """90% interval (line) and mean (dot) of every variant; grey band: the reference fit; red: |shift| > 0.5."""
+    fig, axes = plt.subplots(1, len(params), figsize=(14, 0.35 * len(table) + 1.5), sharey=True,
+                             constrained_layout=True)
+    y = np.arange(len(table))[::-1]
+    ref = table.loc[reference]
+    for ax, p in zip(axes, params):
+        ax.axvspan(ref[f"{p} 5%"], ref[f"{p} 95%"], color="grey", alpha=0.2)
+        ax.axvline(ref[f"{p} mean"], color="grey", lw=1)
+        colour = np.where(table[f"{p} shift"].abs() > diagnostics.SHIFT_MAX, "C3", "C0")
+        ax.hlines(y, table[f"{p} 5%"], table[f"{p} 95%"], colors=colour)
+        ax.scatter(table[f"{p} mean"], y, c=colour, zorder=3)
+        ax.set_title(LABELS[p])
+    axes[0].set_yticks(y, table.index)
+    fig.suptitle(title, fontsize=11)
+    return fig
+
+
+def write_table(table, name, params):
+    cols = ["planets"] + [f"{p} {k}" for p in params for k in ("mean", "sd", "5%", "95%", "shift", "width")]
+    cols += ["M(2 R_E)", "M(2 R_E) 5%", "M(2 R_E) 95%", "divergences", "max r_hat", "min ess", "chi2 p"]
+    out = table[cols].astype(float).round(4).astype({"planets": int, "divergences": int})
+    out.rename_axis("variant").to_csv(RESULTS / name, lineterminator="\n")
+    print(f"wrote results/{name}")
+
+
+def check_sensitivity(fits, sample, fit_kwargs, seed):
+    """Refit the model with scatter for every prior variant and radius range; compare with the reference fit."""
+    spec = MODELS["scatter"]
+    params, latent = spec["params"], spec["latent"]
+
+    # priors: one changed at a time; the reference is the fit with the default priors
+    rows = {"default": diagnostics.posterior_summary(fits["scatter"], sample, params, latent, seed=seed)}
+    for label, priors in diagnostics.PRIOR_VARIANTS.items():
+        idata = models.fit_model(sample, priors=priors, **fit_kwargs)
+        rows[label] = diagnostics.posterior_summary(idata, sample, params, latent, seed=seed)
+        print(f"fitted prior variant: {label}", flush=True)
+    table = diagnostics.add_shifts(pd.DataFrame(rows).T, "default", params)
+    write_table(table, "sensitivity_priors.csv", params)
+    save(plot_forest(table, "Prior sensitivity (grey: default priors)", "default", params), "sensitivity_priors.pdf")
+
+    # radius ranges: all fits (the full sample too) with smaller steps, no divergences
+    rows = {}
+    for lo, hi in diagnostics.RADIUS_RANGES:
+        sub = diagnostics.radius_subset(sample, lo, hi)
+        idata = models.fit_model(sub, target_accept=0.95, **fit_kwargs)
+        rows[f"{lo:g}-{hi:g} R_earth"] = diagnostics.posterior_summary(idata, sub, params, latent, seed=seed)
+        print(f"fitted radius range {lo:g}-{hi:g} R_earth ({len(sub)} planets)", flush=True)
+    reference = "1-4 R_earth"
+    table = diagnostics.add_shifts(pd.DataFrame(rows).T, reference, params)
+    write_table(table, "sensitivity_radius.csv", params)
+    save(plot_forest(table, "Radius range sensitivity (grey: all 42 planets)", reference, params),
+         "sensitivity_radius.pdf")
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--draws", type=int, default=1000)
+    parser.add_argument("--tune", type=int, default=1000)
+    parser.add_argument("--chains", type=int, default=4)   # R-hat compares chains: keep several
+    parser.add_argument("--seed", type=int, default=2026)
+    parser.add_argument("--no-sensitivity", action="store_true", help="skip the 16 refits of the sensitivity analysis")
+    args = parser.parse_args(argv)
+
+    sample = data.load_sample()
+    fit_kwargs = dict(draws=args.draws, tune=args.tune, chains=args.chains, random_seed=args.seed, progressbar=False)
+    # each model is fitted once; all checks use the same fits
+    fits = {name: spec["fit"](sample, **fit_kwargs) for name, spec in MODELS.items()}
+
+    check_convergence(fits, args.seed)
+    posterior_predictive_check(fits, sample, args.seed)
+    if not args.no_sensitivity:
+        check_sensitivity(fits, sample, fit_kwargs, args.seed)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
