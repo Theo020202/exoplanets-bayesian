@@ -129,3 +129,73 @@ def test_reordered_sample_rejected(small_fit):
     sample, idata = small_fit
     with pytest.raises(ValueError, match="different sample"):
         models.predict_heldout(idata, sample.iloc[::-1].reset_index(drop=True), [3])
+
+
+def test_no_scatter_model_has_no_intrinsic_scatter():
+    model = models.build_no_scatter_model(fake_sample(), TRAIN)
+
+    assert "sigma" not in model.named_vars
+    assert "z" not in model.named_vars
+    assert "ln_mass_latent" in model.named_vars
+
+
+def test_no_scatter_heldout_data_do_not_change_log_density():
+    sample = fake_sample()
+    changed = sample.copy()
+    changed.loc[TEST, "m_obs"] = [np.nan, -50.0, 1e3, 0.0]
+    changed.loc[TEST, "m_err"] = [1e-9, 1e6, 3.0, 0.1]
+
+    logp_a = models.build_no_scatter_model(sample, TRAIN).compile_logp()
+    logp_b = models.build_no_scatter_model(changed, TRAIN).compile_logp()
+
+    rng = np.random.default_rng(4)
+
+    point = {
+        "alpha": rng.normal(0.5, 1),
+        "gamma": rng.normal(1.5, 0.75),
+        "ln_radius_latent": rng.normal(np.log(2), 0.5, len(sample)),
+    }
+
+    assert logp_a(point) == logp_b(point)
+
+
+@pytest.fixture(scope="module")
+def small_no_scatter_fit():
+    sample = fake_sample()
+    idata = models.fit_no_scatter_model(
+        sample,
+        TRAIN,
+        draws=150,
+        tune=150,
+        chains=2,
+        cores=1,
+        random_seed=1,
+        progressbar=False,
+    )
+    return sample, idata
+
+
+def test_no_scatter_predictions_have_correct_shape(small_no_scatter_fit):
+    sample, idata = small_no_scatter_fit
+    pred = models.predict_heldout_no_scatter(idata, sample, TEST, random_seed=7)
+
+    assert pred.shape == (2 * 150, len(TEST))
+    assert np.isfinite(pred).all()
+
+
+def test_no_scatter_predictions_follow_deterministic_mass_relation(
+    small_no_scatter_fit,
+):
+    sample, idata = small_no_scatter_fit
+    pred = models.predict_heldout_no_scatter(idata, sample, TEST, random_seed=7)
+
+    posterior = idata.posterior
+    alpha = posterior["alpha"].values.reshape(-1)
+    gamma = posterior["gamma"].values.reshape(-1)
+    ln_radius = posterior["ln_radius_latent"].values.reshape(-1, 12)
+    m_true = np.exp(alpha[:, None] + gamma[:, None] * ln_radius[:, TEST])
+
+    noise = np.random.default_rng(7).standard_normal(m_true.shape)
+    expected = m_true + sample["m_err"].to_numpy()[TEST] * noise
+
+    assert np.allclose(pred, expected)

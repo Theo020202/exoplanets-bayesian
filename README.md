@@ -52,6 +52,23 @@ m_pred = models.predict_heldout(idata, sample, test_idx, random_seed=2)  # obser
   every fit (e.g. every fold).
 - Worked example: `notebooks/02_theo_model_interface_example.ipynb`.
 
+The model comparison is run with:
+
+```text
+python scripts/04_cross_validate_models.py --draws 1000 --tune 1000 --chains 4
+```
+
+The first run creates the fixed 10-fold assignment in
+`data/processed/cv_folds.csv`. Both models use this same assignment. Results are
+written to `results/cross_validation_pointwise.csv` (one row per held-out planet)
+and `results/cross_validation_summary.csv` (one row per model). The pointwise
+held-out log predictive density is computed as the log of the posterior mean
+Normal density of the observed mass, using the reported mass error. The
+prediction intervals include parameter uncertainty, radius uncertainty,
+intrinsic scatter when present, and mass measurement error.
+
+The visual summary is in `notebooks/03_louis_cross_validation.ipynb`.
+
 ## Repository structure
 
 ```
