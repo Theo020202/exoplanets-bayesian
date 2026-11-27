@@ -69,6 +69,55 @@ intrinsic scatter when present, and mass measurement error.
 
 The visual summary is in `notebooks/03_louis_cross_validation.ipynb`.
 
+## Convergence diagnostics
+
+Both models are fitted to all 42 planets with the cross-validation's sampler
+settings, and checked for divergences, R-hat and effective sample size (ESS):
+
+```text
+python scripts/05_model_checks.py
+```
+
+This one script fits each model once and runs the convergence diagnostics,
+the posterior predictive check and the sensitivity analysis below.
+
+Thresholds (Vehtari et al. 2021): no divergences, R-hat < 1.01, bulk and tail
+ESS > 400. The checks cover the population parameters and all latent per-planet
+variables. Results are written to `results/convergence_summary.csv` (R-hat, ESS
+and Monte Carlo error per model and parameter), `results/convergence_sampler.csv`
+(divergences, tree depth, BFMI, worst R-hat and ESS per model) and the trace plots
+`results/figures/trace_scatter_model.pdf` and `trace_no_scatter_model.pdf`. The
+functions are in `src/exoplanets_bayesian/diagnostics.py`; explanations and rank,
+ESS and pair plots are in `notebooks/04_eleni_convergence_diagnostics.ipynb`.
+
+## Posterior predictive check
+
+Made by the same script, `scripts/05_model_checks.py`: the observed masses are
+replicated from the posterior of both models. Two kinds of replicated data: (a) the same planets with new measurement noise,
+which checks the measurement model, and (b) new planets with the same radii drawn
+from the population, which checks the power law and the intrinsic scatter. The
+real and replicated data are compared with five test statistics (mean, sd and
+maximum mass, number of negative masses, and χ² around the median relation) and
+their posterior predictive p-values. Results are written to
+`results/ppc_p_values.csv`, `results/ppc_intervals.csv` (90% predictive interval of
+every planet and whether its real mass is inside) and the figures
+`results/figures/ppc_test_statistics.pdf`, `ppc_mass_distribution.pdf` and
+`ppc_intervals.pdf`. The functions are in `src/exoplanets_bayesian/diagnostics.py`
+as well; explanations are in the same notebook.
+
+## Sensitivity analysis
+
+Also made by `scripts/05_model_checks.py` (it adds 16 fits, about 9 minutes;
+`--no-sensitivity` skips it). The model with scatter is fitted again (a) with one
+prior changed at a time (`diagnostics.PRIOR_VARIANTS`, passed to
+`models.fit_model(..., priors=...)`) and (b) on narrower radius ranges (1–3, 1.5–4,
+1–2 and 2–4 R⊕, `diagnostics.RADIUS_RANGES`, fitted with `target_accept=0.95`).
+α, γ and σ are compared with the reference fit by their shift, in units of the
+reference posterior sd (|shift| < 0.5: robust), and their width ratio. Results are
+written to `results/sensitivity_priors.csv`, `results/sensitivity_radius.csv` and
+the forest plots `results/figures/sensitivity_priors.pdf` and
+`sensitivity_radius.pdf`.
+
 ## Repository structure
 
 ```
@@ -84,6 +133,7 @@ exoplanets-bayesian/
 │   ├── simulation.py    synthetic data from the generative model
 │   ├── models.py        PyMC models
 │   ├── validation.py    predictive checks, cross-validation
+│   ├── diagnostics.py   model checks: convergence, posterior predictive check, sensitivity
 │   └── plotting.py      shared plot functions
 ├── results/
 │   ├── figures/         figures for the report and presentation

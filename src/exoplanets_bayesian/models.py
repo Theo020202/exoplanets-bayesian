@@ -64,19 +64,31 @@ def _indices(idx, n: int, name: str) -> np.ndarray:
     return idx
 
 
-def build_model(sample: pd.DataFrame, train_idx=None) -> pm.Model:
-    """Build the model. Only the masses of ``train_idx`` (default: all planets) enter the likelihood."""
+def _priors(priors) -> dict:
+    """PRIORS with the given entries replaced (used for the prior sensitivity check)."""
+    unknown = set(priors or {}) - set(PRIORS)
+    if unknown:
+        raise ValueError(f"unknown prior settings {sorted(unknown)}; allowed: {sorted(PRIORS)}")
+    return {**PRIORS, **(priors or {})}
+
+
+def build_model(sample: pd.DataFrame, train_idx=None, *, priors=None) -> pm.Model:
+    """Build the model. Only the masses of ``train_idx`` (default: all planets) enter the likelihood.
+
+    ``priors``: optional dict replacing some entries of PRIORS, e.g. ``{"sigma_scale": 1.0}``.
+    """
     arr = _arrays(sample)
     n = len(sample)
     train = _indices(train_idx, n, "train_idx")
+    p = _priors(priors)
 
     with pm.Model(coords={"planet": np.arange(n), "train": train}) as model:
-        alpha = pm.Normal("alpha", mu=PRIORS["alpha_mu"], sigma=PRIORS["alpha_sigma"])
-        gamma = pm.Normal("gamma", mu=PRIORS["gamma_mu"], sigma=PRIORS["gamma_sigma"])
-        sigma = pm.HalfNormal("sigma", sigma=PRIORS["sigma_scale"])
+        alpha = pm.Normal("alpha", mu=p["alpha_mu"], sigma=p["alpha_sigma"])
+        gamma = pm.Normal("gamma", mu=p["gamma_mu"], sigma=p["gamma_sigma"])
+        sigma = pm.HalfNormal("sigma", sigma=p["sigma_scale"])
 
         # start the true radii at the measured ones (the radius errors are only a few percent)
-        ln_radius = pm.Normal("ln_radius_latent", mu=PRIORS["ln_r_mu"], sigma=PRIORS["ln_r_sigma"],
+        ln_radius = pm.Normal("ln_radius_latent", mu=p["ln_r_mu"], sigma=p["ln_r_sigma"],
                               dims="planet", initval=np.log(arr["r_obs"]))
         mu = alpha + gamma * ln_radius
         z = pm.Normal("z", mu=0, sigma=1, dims="planet")
@@ -140,13 +152,14 @@ def build_no_scatter_model(sample: pd.DataFrame, train_idx=None) -> pm.Model:
 
 
 def fit_model(sample: pd.DataFrame, train_idx=None, *,
-              draws: int = 1000, tune: int = 1000, chains: int = 4, random_seed=None,
+              draws: int = 1000, tune: int = 1000, chains: int = 4, random_seed=None, priors=None,
               **sample_kwargs) -> az.InferenceData:
     """Fit the model with NUTS. The training positions are stored in ``idata.posterior.attrs``.
 
     Divergences are not checked here; look at ``idata.sample_stats["diverging"]`` for every fit.
+    ``priors``: optional dict replacing some entries of PRIORS (see build_model).
     """
-    model = build_model(sample, train_idx)
+    model = build_model(sample, train_idx, priors=priors)
     with model:
         idata = pm.sample(draws=draws, tune=tune, chains=chains, random_seed=random_seed, **sample_kwargs)
     train = _indices(train_idx, len(sample), "train_idx")
