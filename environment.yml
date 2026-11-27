@@ -18,6 +18,7 @@ dependencies:
   - jupyterlab
   - ipykernel
   - nbstripout        # strips notebook outputs before commits
+  - pytest            # runs tests/
   - pip
   - pip:
       - -e .          # makes src/exoplanets_bayesian importable

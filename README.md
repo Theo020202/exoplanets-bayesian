@@ -32,11 +32,13 @@ focus is **predictive evaluation**.
 exoplanets-bayesian/
 ├── data/
 │   ├── raw/             original downloads, never edited by hand
-│   └── processed/       the final planet sample used for fitting
+│   ├── processed/       the final planet sample used for fitting
+│   └── simulated/       synthetic planets with known truth, for testing the model
 ├── notebooks/           exploration, one notebook per person/topic
 ├── scripts/             scripts that produce the figures in the report
 ├── src/exoplanets_bayesian/
 │   ├── data.py          loading and selecting the sample
+│   ├── simulation.py    synthetic data from the generative model
 │   ├── models.py        PyMC models
 │   ├── validation.py    predictive checks, cross-validation
 │   └── plotting.py      shared plot functions
@@ -142,6 +144,23 @@ git push                      # share your changes
 - **Never edit files in `data/raw/`**; produce processed data with code.
 - **No large files:** MCMC traces stay in `results/traces/` and are not committed.
 - **Fix the random seeds** so results are reproducible.
+
+## Observational data
+
+The modelling sample is `data/processed/planet_sample.csv`: 42 planets selected from
+Table 2 of Wolfgang, Rogers & Ford (2016), extracted from the paper's original arXiv v2
+source (arXiv:1504.07557v2). The CDS/VizieR files (J/ApJ/825/19) have not yet been
+downloaded or compared. Every source row's selection decision is in
+`data/processed/selection_audit.csv`. Load the sample with
+`data.load_sample()`.
+
+Source, selection rules, uncertainty conventions and provenance are documented in
+[`data/README.md`](data/README.md). Regenerate the sample, audit and
+`results/figures/mass_radius_observed.pdf` from the repository root with:
+
+```
+python scripts/01_prepare_observational_data.py
+```
 
 ## Data sources
 
