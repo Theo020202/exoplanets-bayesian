@@ -26,6 +26,32 @@ focus is **predictive evaluation**.
   for both models); held-out log predictive density, coverage and width of predictive
   intervals.
 
+## Model interface
+
+The model is in `src/exoplanets_bayesian/models.py` (priors and parametrization are
+documented there; the priors are checked by `scripts/03_prior_predictive_check.py`). For
+cross-validation, fit on the masses of the training planets and evaluate the held-out
+ones. The radii of all planets always stay in the fit.
+
+```python
+from exoplanets_bayesian import models
+from exoplanets_bayesian.data import load_sample
+
+sample = load_sample()                                    # columns m_obs, m_err, r_obs, r_err
+idata = models.fit_model(sample, train_idx, random_seed=1)
+m_pred = models.predict_heldout(idata, sample, test_idx, random_seed=2)  # observed held-out masses
+```
+
+- `load_sample()` comes with the data preparation (pull request #1); until that is merged,
+  the example and the prior predictive script do not run on this branch alone.
+- `train_idx`, `test_idx`: row positions (0-based) in `sample`; results come back in the
+  order of `test_idx`, and a test planet that was part of the fit raises an error.
+- `predict_heldout` returns an array (draws × held-out planets) including parameter
+  uncertainty, intrinsic scatter, radius uncertainty and the reported mass error.
+- `fit_model` does not check divergences; look at `idata.sample_stats["diverging"]` for
+  every fit (e.g. every fold).
+- Worked example: `notebooks/02_theo_model_interface_example.ipynb`.
+
 ## Repository structure
 
 ```
@@ -91,10 +117,8 @@ In any notebook or script, import the toolbox instead of copying code:
 from exoplanets_bayesian import data, models, plotting
 
 planets = data.load_sample()
-model = models.build_scatter_model(planets)
+idata = models.fit_model(planets, random_seed=1)
 ```
-
-(The function names above are examples; they will exist once we write them.)
 
 Every figure in the report must be reproducible from code in this repository (course
 requirement, otherwise we lose 10 points). We keep the final versions in `scripts/`.

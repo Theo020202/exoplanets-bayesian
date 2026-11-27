@@ -229,3 +229,6 @@ results/traces/*
 .vscode/
 Thumbs.db
 desktop.ini
+
+# Personal learning notebooks (stay local)
+notebooks/scratch/
