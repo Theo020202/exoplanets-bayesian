@@ -10,15 +10,22 @@ written with the standard deviation, as in PyMC::
 
     alpha ~ Normal(0.5, 1),  gamma ~ Normal(1.5, 0.75),  sigma ~ HalfNormal(0.5)
 
-exp(alpha) * R^gamma is the conditional median true mass. The true masses are
-sampled non-centered (ln M = mu + sigma * z), the true radii centered.
+exp(alpha) * R^gamma is the conditional median true mass. To sample the
+posterior, the true masses use a non-centered parametrization (sampled
+coordinate z, with ln M = mu + sigma * z) and the true radii a centered one
+(sampled coordinate ln R).
+
+Two uses: fit all planets (fit_model(sample)) to infer alpha, gamma and sigma,
+or hold out the masses of some planets for cross-validation (below).
+build_no_scatter_model / fit_no_scatter_model are the same model with sigma
+fixed to zero, the comparison model of the cross-validation.
 
 Held-out evaluation (for cross-validation): the model is fitted with the mass
 measurements of the training planets only, while the radius measurements of
 all planets are kept. Held-out masses never enter the fit; their latent true
 masses are then drawn from the population given the posterior and their
-radii, so predictions include parameter uncertainty, intrinsic scatter and
-radius uncertainty. predict_heldout adds the mass measurement error.
+radii, so predictions include parameter uncertainty (alpha, gamma, sigma),
+intrinsic scatter and radius uncertainty. predict_heldout adds the mass measurement error.
 
 ``sample`` is a table with the columns of ``data.load_sample()``: ``m_obs``,
 ``m_err`` (M_earth), ``r_obs``, ``r_err`` (R_earth). Indices are positions
@@ -50,6 +57,7 @@ def _arrays(sample: pd.DataFrame) -> dict[str, np.ndarray]:
 
 
 def _indices(idx, n: int, name: str) -> np.ndarray:
+    """Valid planet positions: all planets if idx is None, else idx checked (non-empty, integers in 0..n-1, no duplicates)."""
     if idx is None:
         return np.arange(n)
     idx = np.asarray(idx).ravel()
@@ -87,7 +95,8 @@ def build_model(sample: pd.DataFrame, train_idx=None, *, priors=None) -> pm.Mode
         gamma = pm.Normal("gamma", mu=p["gamma_mu"], sigma=p["gamma_sigma"])
         sigma = pm.HalfNormal("sigma", sigma=p["sigma_scale"])
 
-        # start the true radii at the measured ones (the radius errors are only a few percent)
+        # centre the chains' random starting points (PyMC jitters each start by up to +-1 in ln R)
+        # on the measured radii; the radius errors are only a few percent
         ln_radius = pm.Normal("ln_radius_latent", mu=p["ln_r_mu"], sigma=p["ln_r_sigma"],
                               dims="planet", initval=np.log(arr["r_obs"]))
         mu = alpha + gamma * ln_radius

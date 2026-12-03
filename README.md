@@ -42,8 +42,6 @@ idata = models.fit_model(sample, train_idx, random_seed=1)
 m_pred = models.predict_heldout(idata, sample, test_idx, random_seed=2)  # observed held-out masses
 ```
 
-- `load_sample()` comes with the data preparation (pull request #1); until that is merged,
-  the example and the prior predictive script do not run on this branch alone.
 - `train_idx`, `test_idx`: row positions (0-based) in `sample`; results come back in the
   order of `test_idx`, and a test planet that was part of the fit raises an error.
 - `predict_heldout` returns an array (draws × held-out planets) including parameter
@@ -51,6 +49,18 @@ m_pred = models.predict_heldout(idata, sample, test_idx, random_seed=2)  # obser
 - `fit_model` does not check divergences; look at `idata.sample_stats["diverging"]` for
   every fit (e.g. every fold).
 - Worked example: `notebooks/02_theo_model_interface_example.ipynb`.
+
+The fitted relation (all 42 planets, the same sampler settings and seed as scripts 04
+and 05) is made with:
+
+```text
+python scripts/06_mass_radius_relation.py
+```
+
+It prints the posterior of α, γ, σ and the typical mass at 1, 2 and 4 R⊕, and writes
+`results/figures/mass_radius_relation.pdf` (median relation, its 94% band and the 94%
+range for a single planet over the measurements) and `results/figures/prior_vs_posterior.pdf`.
+The prior predictive check writes `results/figures/prior_predictive_check.pdf`.
 
 The model comparison is run with:
 
