@@ -43,6 +43,10 @@ import pymc as pm
 
 COLUMNS = ("m_obs", "m_err", "r_obs", "r_err")
 
+# NUTS target acceptance rate for both models. PyMC's default 0.8 gave one divergence in the
+# full-sample fit; 0.95 (smaller steps) gives none, with the same posterior.
+TARGET_ACCEPT = 0.95
+
 # Prior settings, checked with scripts/03_prior_predictive_check.py
 PRIORS = {
     "alpha_mu": 0.5, "alpha_sigma": 1.0,      # median mass at 1 R_earth: 0.2-12 M_earth (95%)
@@ -162,7 +166,7 @@ def build_no_scatter_model(sample: pd.DataFrame, train_idx=None) -> pm.Model:
 
 def fit_model(sample: pd.DataFrame, train_idx=None, *,
               draws: int = 1000, tune: int = 1000, chains: int = 4, random_seed=None, priors=None,
-              **sample_kwargs) -> az.InferenceData:
+              target_accept: float = TARGET_ACCEPT, **sample_kwargs) -> az.InferenceData:
     """Fit the model with NUTS. The training positions are stored in ``idata.posterior.attrs``.
 
     Divergences are not checked here; look at ``idata.sample_stats["diverging"]`` for every fit.
@@ -170,7 +174,8 @@ def fit_model(sample: pd.DataFrame, train_idx=None, *,
     """
     model = build_model(sample, train_idx, priors=priors)
     with model:
-        idata = pm.sample(draws=draws, tune=tune, chains=chains, random_seed=random_seed, **sample_kwargs)
+        idata = pm.sample(draws=draws, tune=tune, chains=chains, random_seed=random_seed,
+                          target_accept=target_accept, **sample_kwargs)
     train = _indices(train_idx, len(sample), "train_idx")
     idata.posterior.attrs["train_idx"] = json.dumps(train.tolist())
     return idata
@@ -184,6 +189,7 @@ def fit_no_scatter_model(
     tune: int = 1000,
     chains: int = 4,
     random_seed=None,
+    target_accept: float = TARGET_ACCEPT,
     **sample_kwargs,
 ) -> az.InferenceData:
     """Fit the mass-radius model without intrinsic scatter."""
@@ -195,6 +201,7 @@ def fit_no_scatter_model(
             tune=tune,
             chains=chains,
             random_seed=random_seed,
+            target_accept=target_accept,
             **sample_kwargs,
         )
 
