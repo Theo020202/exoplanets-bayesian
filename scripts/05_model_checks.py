@@ -22,8 +22,8 @@ planets, with the same sampler settings as the cross-validation
        (b) no-scatter model, new planets    the same without intrinsic scatter
 3. checks the sensitivity of the model with scatter to the priors (one prior
    changed at a time) and to the radius range (the sample filtered to narrower
-   ranges, fitted with target_accept=0.95: the smaller samples gave divergences
-   with the default step size). Variants and measures: src/exoplanets_bayesian/diagnostics.py.
+   ranges, fitted with default target_accept=0.95: the smaller samples gave divergences with 0.8 stepsize). 
+   Variants and measures: src/exoplanets_bayesian/diagnostics.py.
 
 Writes
     results/convergence_summary.csv   R-hat, ESS and Monte Carlo errors of the
@@ -312,11 +312,11 @@ def check_sensitivity(fits, sample, fit_kwargs, seed):
     write_table(table, "sensitivity_priors.csv", params)
     save(plot_forest(table, "Prior sensitivity (grey: default priors)", "default", params), "sensitivity_priors.pdf")
 
-    # radius ranges: all fits (the full sample too) with smaller steps, no divergences
+    # radius ranges: all fits (the full sample too), no divergences
     rows = {}
     for lo, hi in diagnostics.RADIUS_RANGES:
         sub = diagnostics.radius_subset(sample, lo, hi)
-        idata = models.fit_model(sub, target_accept=0.95, **fit_kwargs)
+        idata = models.fit_model(sub, **fit_kwargs)
         rows[f"{lo:g}-{hi:g} R_earth"] = diagnostics.posterior_summary(idata, sub, params, latent, seed=seed)
         print(f"fitted radius range {lo:g}-{hi:g} R_earth ({len(sub)} planets)", flush=True)
     reference = "1-4 R_earth"
