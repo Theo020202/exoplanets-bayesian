@@ -1,4 +1,4 @@
-"""Model checks for the NUTS fits: MCMC convergence and posterior predictive check.
+"""Model checks for the NUTS fits: convergence, posterior predictive check, sensitivity, literature.
 
 
 1. Check convergence: divergences, R-hat, trace plots and ESS
@@ -62,6 +62,15 @@ range), and alpha, gamma, sigma are compared with the reference fit:
 alpha is the mass at 1 R_earth, an extrapolation for subsets without small
 planets, so it moves opposite to gamma; the median mass at 2 R_earth (middle of
 the sample) is reported as well.
+
+4. Comparison with Wolfgang et al. (2016): M = 2.7 R^1.3, normal scatter 1.9 M_earth
+
+Their scatter is normal in linear mass (the same 1.9 M_earth at every radius) and
+2.7 R^1.3 is their mean mass; ours is log-normal (a fixed fraction of the mass)
+and e^alpha R^gamma is the median. To compare like with like, our posterior is
+converted to the mean and standard deviation of the log-normal:
+
+    mean = m e^(sigma^2 / 2),   sd = m sqrt(e^(sigma^2) (e^(sigma^2) - 1)),   m = e^alpha R^gamma
 """
 
 from __future__ import annotations
@@ -302,3 +311,36 @@ def add_shifts(table: pd.DataFrame, reference: str, params) -> pd.DataFrame:
         table[f"{p} shift"] = (table[f"{p} mean"] - ref[f"{p} mean"]) / ref[f"{p} sd"]
         table[f"{p} width"] = table[f"{p} sd"] / ref[f"{p} sd"]
     return table
+
+
+# ---------------------------------------------------------------- 4. comparison with Wolfgang et al. (2016)
+
+WOLFGANG_2016 = {"C": 2.7, "gamma": 1.3, "scatter": 1.9}   # M = C R^gamma (mean), normal scatter in M_earth
+
+
+def mass_moments(alpha, gamma, sigma, radii):
+    """Median, mean and standard deviation (intrinsic scatter) of the true mass at the given radii.
+
+    One row per posterior draw: shape (draws, radii). See the module docstring for the formulas.
+    """
+    #the mean and sd of the log-normal, to compare with Wolfgang et al., who use a normal scatter in linear mass
+    alpha, gamma, sigma = (np.asarray(x, dtype=float)[:, None] for x in (alpha, gamma, sigma))
+    median = np.exp(alpha + gamma * np.log(np.asarray(radii, dtype=float)))
+    s2 = sigma ** 2
+    return median, median * np.exp(s2 / 2), median * np.sqrt(np.exp(s2) * (np.exp(s2) - 1))
+
+
+def single_planet_range(alpha, gamma, sigma, radii, level=0.9, seed=None, reps=10):
+    """Central `level` range of the true mass of a single new planet at each radius (lower, upper).
+
+    Like the light band of Theo's mass-radius figure: the typical relation plus scatter sigma * z,
+    with ten z per posterior draw, each shared along the radius grid (smooth band edges).
+    """
+    rng = np.random.default_rng(seed)
+    alpha, gamma, sigma = (np.asarray(x, dtype=float) for x in (alpha, gamma, sigma))
+    ln_typical = alpha[:, None] + gamma[:, None] * np.log(np.asarray(radii, dtype=float))
+    z = rng.standard_normal((len(alpha) * reps, 1))
+    ln_single = np.repeat(ln_typical, reps, axis=0) + np.repeat(sigma, reps)[:, None] * z
+    tail = 100 * (1 - level) / 2
+    lower, upper = np.exp(np.percentile(ln_single, [tail, 100 - tail], axis=0))
+    return lower, upper

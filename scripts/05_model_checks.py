@@ -1,4 +1,4 @@
-"""Model checks of both mass-radius models: MCMC convergence, posterior predictive check, sensitivity.
+"""Model checks of both mass-radius models: convergence, posterior predictive check, sensitivity, literature.
 
 Run from the repository root (about 10 minutes; about 1 minute without the
 sensitivity analysis, which fits the model 16 more times):
@@ -24,6 +24,13 @@ planets, with the same sampler settings as the cross-validation
    changed at a time) and to the radius range (the sample filtered to narrower
    ranges, fitted with default target_accept=0.95: the smaller samples gave divergences with 0.8 stepsize). 
    Variants and measures: src/exoplanets_bayesian/diagnostics.py.
+4. compares our relation with Wolfgang et al. (2016): mean mass and intrinsic
+   scatter in M_earth.
+
+All intervals are at the 90% level (LEVEL), as in the rest of the project.
+
+Colours as in the rest of the project: measured data blue, model orange,
+reference lines dark grey.
 
 Writes
     results/convergence_summary.csv   R-hat, ESS and Monte Carlo errors of the
@@ -36,6 +43,7 @@ Writes
                                       and whether the real mass is inside, per model
     results/sensitivity_priors.csv    posterior, shift, width, convergence and chi2
     results/sensitivity_radius.csv    p-value per prior variant / radius range
+    results/wolfgang_comparison.csv   mean mass and scatter at 1-4 R_earth, ours (90%) and theirs
     results/figures/trace_scatter_model.pdf
     results/figures/trace_no_scatter_model.pdf
     results/figures/ppc_test_statistics.pdf
@@ -43,6 +51,7 @@ Writes
     results/figures/ppc_intervals.pdf
     results/figures/sensitivity_priors.pdf
     results/figures/sensitivity_radius.pdf
+    results/figures/wolfgang_comparison.pdf
 """
 
 from __future__ import annotations
@@ -61,10 +70,15 @@ import arviz as az  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+from scipy import stats  # noqa: E402
 
 from exoplanets_bayesian import data, diagnostics, models  # noqa: E402
+from exoplanets_bayesian.plotting import BLUE, INK, ORANGE  # noqa: E402
 
 RESULTS = ROOT / "results"
+# team colours (plotting.py, Theo's scripts/06): measured data BLUE, model / posterior ORANGE,
+# reference lines (literature, reference fit, highlights) INK
+GRID = "#e4e3df"
 
 # Population parameters (what the report is about) and the latent per-planet
 # variables. The latent ones are checked too: the held-out predictions of the
@@ -85,7 +99,7 @@ MODELS = {
 }
 
 LABELS = {"alpha": r"$\alpha$", "gamma": r"$\gamma$", "sigma": r"$\sigma$"}
-LEVEL = 0.9          # 90% within 90% of prediction
+LEVEL = 0.9          # level of every interval: HDIs, predictive intervals, Wolfgang comparison
 LOG_STATISTICS = ("chi2 around relation",)   # spans orders of magnitude: plotted as log10
 
 
@@ -95,6 +109,13 @@ def save(fig, name):
     fig.savefig(out, metadata={"CreationDate": None})
     plt.close(fig)
     print(f"wrote {out.relative_to(ROOT)}")
+
+
+def tidy(ax, grid_axis="both"):
+    """The team look (Theo's scripts/06): light grid, no frame on top and right."""
+    ax.grid(True, axis=grid_axis, color=GRID, lw=0.6, zorder=0)
+    ax.set_axisbelow(True)
+    ax.spines[["top", "right"]].set_visible(False)
 
 
 # ---------------------------------------------------------------- 1. convergence
@@ -127,8 +148,8 @@ def check_convergence(fits, seed):
         # mcse_mean ~ sd / sqrt(ess_bulk) is the error of the posterior mean due to
         # the finite number of draws; it must be small compared with sd.
         # round_to="none": the default rounding to 2 decimals hides R-hat values like 1.006.
-        table = az.summary(idata, var_names=spec["params"], round_to="none")
-        table = table[["mean", "sd", "hdi_3%", "hdi_97%", "mcse_mean", "mcse_sd",
+        table = az.summary(idata, var_names=spec["params"], hdi_prob=LEVEL, round_to="none")
+        table = table[["mean", "sd", "hdi_5%", "hdi_95%", "mcse_mean", "mcse_sd",
                        "ess_bulk", "ess_tail", "r_hat"]]
         summary_rows.append(table.rename_axis("parameter").reset_index().assign(model=name))
 
@@ -167,46 +188,52 @@ def check_convergence(fits, seed):
 # ------------------------------------------------------ 2. posterior predictive check
 
 def plot_mass_distribution(ax, m_rep, m_obs, title, rng, n_lines=100):
-    """Density of the 42 masses: 100 replicated data sets (blue) against the real data (black)."""
+    """Density of the 42 masses: 100 replicated data sets (orange) against the real data (blue)."""
     bins = np.linspace(-10, 40, 26)   # 2 Earth masses wide
     centres = (bins[:-1] + bins[1:]) / 2
-    for i in rng.choice(len(m_rep), n_lines, replace=False): #picks 100 random sets, 4000 would be impossible to see
-        ax.plot(centres, np.histogram(m_rep[i], bins, density=True)[0], color="C0", alpha=0.08)
-    ax.plot(centres, np.histogram(m_obs, bins, density=True)[0], color="k", lw=2, label="real data")
+    for k, i in enumerate(rng.choice(len(m_rep), n_lines, replace=False)): #picks 100 random sets, 4000 would be impossible to see
+        ax.plot(centres, np.histogram(m_rep[i], bins, density=True)[0], color=ORANGE, alpha=0.1,
+                label="replicated data sets" if k == 0 else None)
+    ax.plot(centres, np.histogram(m_obs, bins, density=True)[0], color=BLUE, lw=2, label="real data")
     ax.set_title(title, fontsize=10)
-    ax.set_xlabel(r"observed mass [$M_\oplus$]")
+    ax.set_xlabel(r"Observed mass [$M_\oplus$]")
     ax.set_yticks([])
+    tidy(ax, grid_axis="x")
 
 
 def plot_test_statistics(axes_row, t_rep, t_obs, p, label):
-    """One panel per statistic: replicated values (blue) and the real value (red)."""
+    """One panel per statistic: replicated values (orange) and the real value (blue)."""
     for ax, col in zip(axes_row, diagnostics.STATISTICS):
         rep, obs = t_rep[col].to_numpy(dtype=float), t_obs[col].to_numpy(dtype=float)
         if col in LOG_STATISTICS:
             rep, obs = np.log10(rep), np.log10(obs)
-        ax.hist(rep, bins=40, color="C0", alpha=0.6, label="replicated")
+        ax.hist(rep, bins=40, color=ORANGE, alpha=0.6, label="replicated")
         if np.ptp(obs) == 0:     # same value for every draw: a line
-            ax.axvline(obs[0], color="C3", lw=2, label="real data")
+            ax.axvline(obs[0], color=BLUE, lw=2, label="real data")
         else:                    # chi2 depends on the parameter draw: a histogram
-            ax.hist(obs, bins=40, color="C3", alpha=0.5, label="real data")
+            ax.hist(obs, bins=40, color=BLUE, alpha=0.5, label="real data")
         ax.set_title(f"{col}, p = {p[col]:.2f}", fontsize=9)
         ax.set_xlabel(("log10 " if col in LOG_STATISTICS else "") + col, fontsize=8)
         ax.set_yticks([])
+        tidy(ax, grid_axis="x")
     axes_row[0].set_ylabel(label, fontsize=9)
 
 
 def plot_intervals(ax, table, title):
-    """Predictive interval of each planet's observed mass; red points lie outside."""
+    """Predictive interval of each planet's observed mass (orange); real masses inside (blue) or outside (dark grey)."""
     #errorbars show 90% around the median of the rep mass, the dot is where real mass is -> the real mass should be
     #within 90% of the reproduced mass for about 90% of the planets
     t = table.sort_values("r_obs")
     ax.errorbar(t["r_obs"], t["median"], yerr=[t["median"] - t["lower"], t["upper"] - t["median"]],
-                fmt="none", color="C0", alpha=0.5, capsize=2, label=f"{LEVEL:.0%} predictive interval")
-    ax.scatter(t["r_obs"], t["m_obs"], c=np.where(t["inside"], "k", "C3"), s=15, zorder=3,
-               label="real mass (red: outside)")
-    ax.axhline(0, color="grey", lw=0.6, ls="--")
+                fmt="none", color=ORANGE, alpha=0.6, capsize=2, label=f"{LEVEL:.0%} predictive interval")
+    inside = t[t["inside"]]
+    outside = t[~t["inside"]]
+    ax.scatter(inside["r_obs"], inside["m_obs"], color=BLUE, s=18, zorder=3, label="real mass, inside")
+    ax.scatter(outside["r_obs"], outside["m_obs"], color=INK, marker="X", s=40, zorder=3, label="real mass, outside")
+    ax.axhline(0, color=INK, lw=0.8, ls=":")
     ax.set_title(f"{title}: {t['inside'].mean():.0%} of planets inside", fontsize=10)
-    ax.set_xlabel(r"observed radius [$R_\oplus$]")
+    ax.set_xlabel(r"Observed radius [$R_\oplus$]")
+    tidy(ax)
 
 
 def posterior_predictive_check(fits, sample, seed):
@@ -238,7 +265,7 @@ def posterior_predictive_check(fits, sample, seed):
         print(f"{label}: " + ", ".join(f"{k} {v:.2f}" for k, v in p.items()))
     # p near 0.5: the real data are typical for the model; below ~0.05 or above ~0.95: poorly reproduced.
     # As no scatter model chi2 is zero, the masses lie too close to the relation, compared to the observed masses.
-    axes_t[0, 0].legend(fontsize=8)
+    axes_t[0, 0].legend(frameon=False, fontsize=8)
     fig_t.suptitle("Posterior predictive test statistics: p = P(T_rep >= T_obs)", fontsize=11)
     save(fig_t, "ppc_test_statistics.pdf")
 
@@ -246,7 +273,7 @@ def posterior_predictive_check(fits, sample, seed):
     fig_d, axes_d = plt.subplots(1, len(cases), figsize=(15, 3.5), sharey=True, constrained_layout=True)
     for ax, (label, _, m_rep, _) in zip(axes_d, cases):
         plot_mass_distribution(ax, m_rep, m_obs, label, np.random.default_rng(seed))
-    axes_d[0].legend()
+    axes_d[0].legend(frameon=False, fontsize=9)
     print("real masses above 40 M_earth (outside the plot):", int((m_obs > 40).sum())) #checks that no mass is outside our range
     save(fig_d, "ppc_mass_distribution.pdf")
 
@@ -258,8 +285,8 @@ def posterior_predictive_check(fits, sample, seed):
         plot_intervals(ax, table, title)
         interval_tables.append(table.assign(model=short.removesuffix("_new_planets")))
         print(f"{title}: {table['inside'].mean():.0%} of the real masses inside their {LEVEL:.0%} interval")
-    axes_i[0].set_ylabel(r"observed mass [$M_\oplus$]")
-    axes_i[0].legend(fontsize=8, loc="upper left")
+    axes_i[0].set_ylabel(r"Observed mass [$M_\oplus$]")
+    axes_i[0].legend(frameon=False, fontsize=8, loc="upper left")
     save(fig_i, "ppc_intervals.pdf")
 
     pd.DataFrame(p_rows).round(4).to_csv(RESULTS / "ppc_p_values.csv", index=False, lineterminator="\n")
@@ -272,18 +299,21 @@ def posterior_predictive_check(fits, sample, seed):
 # ---------------------------------------------------------------- 3. sensitivity
 
 def plot_forest(table, title, reference, params):
-    """90% interval (line) and mean (dot) of every variant; grey band: the reference fit; red: |shift| > 0.5."""
+    """90% interval (line) and mean (dot) of every variant (orange); grey band: the reference fit;
+    dark grey: |shift| > 0.5. The reference itself gets no row, the band already shows it."""
+    ref = table.loc[reference]
+    table = table.drop(index=reference)
     fig, axes = plt.subplots(1, len(params), figsize=(14, 0.35 * len(table) + 1.5), sharey=True,
                              constrained_layout=True)
     y = np.arange(len(table))[::-1]
-    ref = table.loc[reference]
     for ax, p in zip(axes, params):
-        ax.axvspan(ref[f"{p} 5%"], ref[f"{p} 95%"], color="grey", alpha=0.2)
-        ax.axvline(ref[f"{p} mean"], color="grey", lw=1)
-        colour = np.where(table[f"{p} shift"].abs() > diagnostics.SHIFT_MAX, "C3", "C0")
-        ax.hlines(y, table[f"{p} 5%"], table[f"{p} 95%"], colors=colour)
+        ax.axvspan(ref[f"{p} 5%"], ref[f"{p} 95%"], color=INK, alpha=0.12, lw=0)
+        ax.axvline(ref[f"{p} mean"], color=INK, lw=1, ls="--")
+        colour = np.where(table[f"{p} shift"].abs() > diagnostics.SHIFT_MAX, INK, ORANGE)
+        ax.hlines(y, table[f"{p} 5%"], table[f"{p} 95%"], colors=colour, lw=2)
         ax.scatter(table[f"{p} mean"], y, c=colour, zorder=3)
-        ax.set_title(LABELS[p])
+        ax.set_title(LABELS[p], fontsize=12)
+        tidy(ax, grid_axis="x")
     axes[0].set_yticks(y, table.index)
     fig.suptitle(title, fontsize=11)
     return fig
@@ -326,6 +356,51 @@ def check_sensitivity(fits, sample, fit_kwargs, seed):
          "sensitivity_radius.pdf")
 
 
+# ------------------------------------------------ 4. comparison with Wolfgang et al. (2016)
+
+def compare_literature(fits, seed):
+    """Our relation (model with scatter) against Wolfgang et al. (2016): table and one-panel figure, 90% level."""
+    w16, level = diagnostics.WOLFGANG_2016, LEVEL
+    post = fits["scatter"].posterior
+    alpha, gamma, sigma = (diagnostics.draws(post, p) for p in ("alpha", "gamma", "sigma"))
+    q = [100 * (1 - level) / 2, 50, 100 * (1 + level) / 2]   # 5%, 50% and 95% percentiles
+
+    # table: mean mass and intrinsic scatter (sd) in M_earth at a few radii, ours with the 90% interval
+    radii = np.array([1.0, 1.5, 2.0, 3.0, 4.0])
+    _, m_mean, m_sd = diagnostics.mass_moments(alpha, gamma, sigma, radii)
+    rows = {"radius": radii, "w16_mean_mass": w16["C"] * radii ** w16["gamma"], "w16_scatter": w16["scatter"]}
+    for name, x in (("mean_mass", m_mean), ("scatter", m_sd)):
+        lo, mid, hi = np.percentile(x, q, axis=0)
+        rows.update({f"our_{name}": mid, f"our_{name}_lower": lo, f"our_{name}_upper": hi})
+    pd.DataFrame(rows).round(3).to_csv(RESULTS / "wolfgang_comparison.csv", index=False, lineterminator="\n")
+    g_lo, g_mid, g_hi = np.percentile(gamma, q)
+    print(f"slope gamma: ours {g_mid:.2f} [{g_lo:.2f}, {g_hi:.2f}] ({level:.0%}), Wolfgang et al. {w16['gamma']}; "
+          f"P(gamma > {w16['gamma']}) = {(gamma > w16['gamma']).mean():.2f}")
+    print("wrote results/wolfgang_comparison.csv")
+
+    # figure: both relations with the 90% range for a single planet, no measured planets (one message per slide)
+    r = np.linspace(1, 4, 100)
+    _, mean_r, _ = diagnostics.mass_moments(alpha, gamma, sigma, r)
+    one_lo, one_hi = diagnostics.single_planet_range(alpha, gamma, sigma, r, level, seed=seed)
+    w16_mean = w16["C"] * r ** w16["gamma"]
+    k = stats.norm.ppf((1 + level) / 2)          # 1.64: half-width of a 90% normal range in sd
+
+    fig, ax = plt.subplots(figsize=(7, 4.8), constrained_layout=True)
+    ax.fill_between(r, one_lo, one_hi, color=ORANGE, alpha=0.25, lw=0, label=f"ours: {level:.0%} range for a single planet")
+    ax.plot(r, np.percentile(mean_r, 50, axis=0), color=ORANGE, lw=2, label="ours: mean mass")
+    ax.plot(r, w16_mean - k * w16["scatter"], color=INK, lw=1, ls="--")
+    ax.plot(r, w16_mean + k * w16["scatter"], color=INK, lw=1, ls="--",
+            label=f"Wolfgang et al.: {level:.0%} range (±{k:.2f} × 1.9 $M_\\oplus$)")
+    ax.plot(r, w16_mean, color=INK, lw=2, label=r"Wolfgang et al.: mean mass $2.7\,R^{1.3}$")
+    ax.axhline(0, color=INK, lw=0.8, ls=":")
+    ax.set_title("Comparison our relation vs. Wolfgang et al. (2016)", fontsize=11)
+    ax.set_xlabel(r"Radius [$R_\oplus$]")
+    ax.set_ylabel(r"Mass [$M_\oplus$]")
+    ax.legend(frameon=False, fontsize=9, loc="upper left")
+    tidy(ax)
+    save(fig, "wolfgang_comparison.pdf")
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--draws", type=int, default=1000)
@@ -342,6 +417,7 @@ def main(argv=None) -> int:
 
     check_convergence(fits, args.seed)
     posterior_predictive_check(fits, sample, args.seed)
+    compare_literature(fits, args.seed)
     if not args.no_sensitivity:
         check_sensitivity(fits, sample, fit_kwargs, args.seed)
     return 0

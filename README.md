@@ -91,7 +91,8 @@ python scripts/05_model_checks.py
 ```
 
 This one script fits each model once and runs the convergence diagnostics,
-the posterior predictive check and the sensitivity analysis below.
+the posterior predictive check, the sensitivity analysis and the comparison with
+Wolfgang et al. (2016) below.
 
 Thresholds (Vehtari et al. 2021): no divergences, R-hat < 1.01, bulk and tail
 ESS > 400. The checks cover the population parameters and all latent per-planet
@@ -130,6 +131,18 @@ written to `results/sensitivity_priors.csv`, `results/sensitivity_radius.csv` an
 the forest plots `results/figures/sensitivity_priors.pdf` and
 `sensitivity_radius.pdf`.
 
+## Comparison with Wolfgang et al. (2016)
+
+Also made by `scripts/05_model_checks.py`, from the same fit (no extra sampling).
+Wolfgang et al. found M = 2.7 R^1.3 with a normal scatter of 1.9 M⊕ in linear mass;
+our scatter is log-normal, so our posterior is converted to the mean mass and the
+standard deviation of the true mass (`diagnostics.mass_moments`) before comparing.
+90% level, like all intervals of the model checks. Written to
+`results/wolfgang_comparison.csv` (mean mass and scatter at 1, 1.5, 2, 3 and 4 R⊕)
+and `results/figures/wolfgang_comparison.pdf` (both relations with the 90% range for
+a single planet). Figures use the team colours: measured data blue, model orange,
+reference lines dark grey.
+
 ## Repository structure
 
 ```
@@ -145,7 +158,7 @@ exoplanets-bayesian/
 │   ├── simulation.py    synthetic data from the generative model
 │   ├── models.py        PyMC models
 │   ├── validation.py    predictive checks, cross-validation
-│   ├── diagnostics.py   model checks: convergence, posterior predictive check, sensitivity
+│   ├── diagnostics.py   model checks: convergence, predictive check, sensitivity, literature
 │   └── plotting.py      shared plot functions
 ├── results/
 │   ├── figures/         figures for the report and presentation

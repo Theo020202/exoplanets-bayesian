@@ -223,3 +223,32 @@ def test_prior_variants_are_valid_and_change_the_model():
     assert np.isclose(models.build_model(sample, priors={}).compile_logp()(point), logp)   # no change: same model
     with pytest.raises(ValueError):
         models.build_model(sample, priors={"sigma_sd": 1.0})     # misspelled: an error, not silently ignored
+
+
+# ---------------------------------------------------------------- 4. comparison with Wolfgang et al. (2016)
+
+def test_mass_moments_match_a_simulated_lognormal():
+    # one parameter draw: the formulas must agree with a large sample of log-normal true masses
+    alpha, gamma, sigma, radius = np.array([1.0]), np.array([1.5]), np.array([0.3]), np.array([2.0])
+    median, mean, sd = diagnostics.mass_moments(alpha, gamma, sigma, radius)
+    rng = np.random.default_rng(0)
+    m = np.exp(1.0 + 1.5 * np.log(2.0) + 0.3 * rng.standard_normal(1_000_000))
+    assert np.isclose(median[0, 0], np.median(m), rtol=0.01)
+    assert np.isclose(mean[0, 0], m.mean(), rtol=0.01)
+    assert np.isclose(sd[0, 0], m.std(), rtol=0.01)
+
+
+def test_without_scatter_mean_equals_median_and_sd_is_zero():
+    median, mean, sd = diagnostics.mass_moments([0.5, 1.0], [1.2, 1.6], [0.0, 0.0], [1.0, 2.0, 4.0])
+    assert median.shape == (2, 3)                      # (draws, radii)
+    assert np.allclose(mean, median) and np.allclose(sd, 0)
+
+
+def test_single_planet_range_contains_the_right_fraction():
+    # a fixed relation with scatter 0.3: the 90% range is exp(mu -/+ 1.645 * 0.3)
+    n = 4000
+    lower, upper = diagnostics.single_planet_range(np.full(n, 1.0), np.full(n, 1.5), np.full(n, 0.3),
+                                                   [1.0, 2.0], level=0.9, seed=0)
+    mu = 1.0 + 1.5 * np.log([1.0, 2.0])
+    assert np.allclose(np.log(lower), mu - 1.645 * 0.3, atol=0.02)
+    assert np.allclose(np.log(upper), mu + 1.645 * 0.3, atol=0.02)
