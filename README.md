@@ -60,9 +60,17 @@ python scripts/06_mass_radius_relation.py
 ```
 
 It prints the posterior of α, γ, σ and the typical mass at 1, 2 and 4 R⊕, and writes
-`results/figures/mass_radius_relation.pdf` (median relation, its 94% band and the 94%
-range for a single planet over the measurements) and `results/figures/prior_vs_posterior.pdf`.
-The prior predictive check writes `results/figures/prior_predictive_check.pdf`.
+`results/figures/mass_radius_relation.pdf` (median relation, its 90% band and the 90%
+range for a single planet over the measurements), `results/figures/prior_vs_posterior.pdf`,
+`results/figures/shrinkage.pdf` (measured vs inferred true mass of the noisiest and the most
+precise planets) and `results/figures/scatter_log_vs_linear.pdf` (our scatter, a factor
+e^σ, next to a constant scatter in M⊕).
+
+The prior predictive check, `python scripts/03_prior_predictive_check.py`, writes
+`results/figures/prior_predictive_check.pdf` (the typical mass for 100 prior draws) and
+`results/figures/prior_predictive_measured.pdf` (simulated measured masses, including the
+measurement errors, against the real ones). `python scripts/07_funnel.py` (no fit) writes
+`results/figures/funnel.pdf`, which shows why the true masses are sampled non-centered.
 
 The model comparison is run with:
 
