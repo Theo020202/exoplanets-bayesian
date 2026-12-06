@@ -321,6 +321,9 @@ def plot_forest(table, reference_label, reference, params, note=None):
     for ax, p in zip(axes, params):
         band = ax.axvspan(ref[f"{p} 5%"], ref[f"{p} 95%"], color=INK, alpha=0.12, lw=0)
         ax.axvline(ref[f"{p} mean"], color=INK, lw=1, ls="--")
+        # the limit: a variant mean outside these lines is shifted (orange)
+        for sign in (-1, 1):
+            ax.axvline(ref[f"{p} mean"] + sign * diagnostics.SHIFT_MAX * ref[f"{p} sd"], color=ORANGE, lw=1, ls=":")
         shifted = table[f"{p} shift"].abs() > diagnostics.SHIFT_MAX
         colour = np.where(shifted, ORANGE, INK)
         ax.hlines(y, table[f"{p} 5%"], table[f"{p} 95%"], colors=colour, lw=2)
@@ -329,9 +332,11 @@ def plot_forest(table, reference_label, reference, params, note=None):
         ax.spines[["top", "right"]].set_visible(False)  # no grid: the band and the dashed line are enough
     axes[0].set_yticks(y, [label.replace(" R_earth", r" $R_\oplus$") for label in table.index])
     # the legend explains the grey band and the colours (instead of a figure title)
-    handles = [band, plt.Line2D([], [], color=INK, lw=2, marker="o"), plt.Line2D([], [], color=ORANGE, lw=2, marker="o")]
-    labels = [reference_label, f"mean, {LEVEL:.0%} interval", f"shifted by more than {diagnostics.SHIFT_MAX} sd"]
-    legend = fig.legend(handles, labels, frameon=False, loc="outside lower center", ncols=3,
+    handles = [band, plt.Line2D([], [], color=ORANGE, lw=1, ls=":"),
+               plt.Line2D([], [], color=INK, lw=2, marker="o"), plt.Line2D([], [], color=ORANGE, lw=2, marker="o")]
+    labels = [reference_label, f"$\\pm${diagnostics.SHIFT_MAX} sd", f"mean, {LEVEL:.0%} interval",
+              f"shifted by more than {diagnostics.SHIFT_MAX} sd"]
+    legend = fig.legend(handles, labels, frameon=False, loc="outside lower center", ncols=4,
                         title=note, title_fontsize=9.5)
     if note:
         legend.get_title().set_color(INK)
