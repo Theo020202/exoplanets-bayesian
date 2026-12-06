@@ -256,14 +256,14 @@ def predictive_intervals(m_rep: np.ndarray, sample: pd.DataFrame, level: float =
 
 # only the changed entries of models.PRIORS, one prior at a time
 PRIOR_VARIANTS = {
-    "alpha sd 0.5": {"alpha_sigma": 0.5},
-    "alpha sd 2": {"alpha_sigma": 2.0},
     "alpha mean -0.5": {"alpha_mu": -0.5},
     "alpha mean 1.5": {"alpha_mu": 1.5},
-    "gamma sd 0.4": {"gamma_sigma": 0.4},
-    "gamma sd 1.5": {"gamma_sigma": 1.5},
+    "alpha sd 0.5": {"alpha_sigma": 0.5},
+    "alpha sd 2": {"alpha_sigma": 2.0},
     "gamma mean 1.0": {"gamma_mu": 1.0},
     "gamma mean 2.0": {"gamma_mu": 2.0},
+    "gamma sd 0.4": {"gamma_sigma": 0.4},
+    "gamma sd 1.5": {"gamma_sigma": 1.5},
     "sigma scale 0.25": {"sigma_scale": 0.25},   # sigma is the least constrained parameter: the one to watch
     "sigma scale 1.0": {"sigma_scale": 1.0},
     "ln R sd 1.0": {"ln_r_sigma": 1.0},          # almost flat over 1-4 R_earth

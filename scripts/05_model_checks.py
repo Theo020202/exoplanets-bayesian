@@ -44,7 +44,8 @@ Writes
     results/sensitivity_priors.csv    posterior, shift, width, convergence and chi2
     results/sensitivity_radius.csv    p-value per prior variant / radius range
     results/wolfgang_comparison.csv   mean mass and scatter at 1-4 R_earth, ours (90%) and theirs
-    results/figures/trace_scatter_model.pdf
+    results/figures/trace_scatter_model_alpha_gamma.pdf   (model with scatter, split in two for slides)
+    results/figures/trace_scatter_model_sigma.pdf
     results/figures/trace_no_scatter_model.pdf
     results/figures/ppc_test_statistics.pdf
     results/figures/ppc_mass_distribution.pdf
@@ -66,6 +67,9 @@ sys.path.insert(0, str(ROOT / "src"))
 import matplotlib  # noqa: E402
 
 matplotlib.use("Agg")
+# slide-ready, as in Theo's scripts/06: small figures with large text, so the text stays
+# legible when projected; no figure titles (the slide title says what the figure shows)
+matplotlib.rcParams.update({"font.size": 11, "legend.fontsize": 9.5, "axes.titlesize": 11})
 import arviz as az  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
@@ -120,21 +124,21 @@ def tidy(ax, grid_axis="both"):
 
 # ---------------------------------------------------------------- 1. convergence
 
-def plot_trace(idata, params, title):
+def plot_trace(idata, params):
     """Trace plot: left, the posterior density of each chain (x-axis: param); right, the draws in order (x-axis nr. of draw)
 
     Converged chains overlap on the left, and on the right look chaotic witout trend and no chain stuck.
     Black ticks at the bottom mark divergent draws.
     """
     axes = az.plot_trace(idata, var_names=params, compact=False,
-                         figsize=(9, 2.2 * len(params)), backend_kwargs={"constrained_layout": True})
+                         figsize=(6.5, 1.7 * len(params)), backend_kwargs={"constrained_layout": True})
     for row, name in zip(axes, params):
-        row[0].set_title(f"{LABELS[name]}: posterior per chain", fontsize=10)
-        row[1].set_title(f"{LABELS[name]}: draws in order (one colour per chain)", fontsize=10)
-        row[1].set_xlabel("draw")
-    fig = axes[0, 0].figure
-    fig.suptitle(title, fontsize=11)
-    return fig
+        row[0].set_title(f"{LABELS[name]}: posterior per chain")
+        row[1].set_title(f"{LABELS[name]}: draws in order")
+    axes[-1, 1].set_xlabel("draw")
+    for ax in axes.flat:
+        ax.spines[["top", "right"]].set_visible(False)
+    return axes[0, 0].figure
 
 
 def check_convergence(fits, seed):
@@ -175,7 +179,11 @@ def check_convergence(fits, seed):
             "all_checks_passed": all(checks.values()),
         })
 
-        save(plot_trace(idata, spec["params"], spec["title"]), f"trace_{name}_model.pdf")
+        # model with scatter: alpha, gamma and sigma in two figures (three rows are too tall for a slide)
+        groups = [["alpha", "gamma"], ["sigma"]] if "sigma" in spec["params"] else [spec["params"]]
+        for group in groups:
+            suffix = "" if len(groups) == 1 else "_" + "_".join(group)
+            save(plot_trace(idata, group), f"trace_{name}_model{suffix}.pdf")
         print()
 
     summary = pd.concat(summary_rows, ignore_index=True)
@@ -195,14 +203,15 @@ def plot_mass_distribution(ax, m_rep, m_obs, title, rng, n_lines=100):
         ax.plot(centres, np.histogram(m_rep[i], bins, density=True)[0], color=ORANGE, alpha=0.1,
                 label="replicated data sets" if k == 0 else None)
     ax.plot(centres, np.histogram(m_obs, bins, density=True)[0], color=BLUE, lw=2, label="real data")
-    ax.set_title(title, fontsize=10)
+    ax.set_title(title)
     ax.set_xlabel(r"Observed mass [$M_\oplus$]")
     ax.set_yticks([])
     tidy(ax, grid_axis="x")
 
 
-def plot_test_statistics(axes_row, t_rep, t_obs, p, label):
-    """One panel per statistic: replicated values (orange) and the real value (blue)."""
+def plot_test_statistics(axes_row, t_rep, t_obs, p, label, top=False):
+    """One panel per statistic: replicated values (orange) and the real value (blue).
+    The name of the statistic is written above the top row only."""
     for ax, col in zip(axes_row, diagnostics.STATISTICS):
         rep, obs = t_rep[col].to_numpy(dtype=float), t_obs[col].to_numpy(dtype=float)
         if col in LOG_STATISTICS:
@@ -212,15 +221,15 @@ def plot_test_statistics(axes_row, t_rep, t_obs, p, label):
             ax.axvline(obs[0], color=BLUE, lw=2, label="real data")
         else:                    # chi2 depends on the parameter draw: a histogram
             ax.hist(obs, bins=40, color=BLUE, alpha=0.5, label="real data")
-        ax.set_title(f"{col}, p = {p[col]:.2f}", fontsize=9)
-        ax.set_xlabel(("log10 " if col in LOG_STATISTICS else "") + col, fontsize=8)
+        name = "log10 chi2" if col in LOG_STATISTICS else col     # short: the full name does not fit
+        ax.set_title((f"{name}\n" if top else "") + f"p = {p[col]:.2f}")
         ax.set_yticks([])
         tidy(ax, grid_axis="x")
-    axes_row[0].set_ylabel(label, fontsize=9)
+    axes_row[0].set_ylabel(label)
 
 
 def plot_intervals(ax, table, title):
-    """Predictive interval of each planet's observed mass (orange); real masses inside (blue) or outside (dark grey)."""
+    """Predictive interval of each planet's observed mass (orange); real masses inside (blue dots) or outside (orange crosses)."""
     #errorbars show 90% around the median of the rep mass, the dot is where real mass is -> the real mass should be
     #within 90% of the reproduced mass for about 90% of the planets
     t = table.sort_values("r_obs")
@@ -229,9 +238,10 @@ def plot_intervals(ax, table, title):
     inside = t[t["inside"]]
     outside = t[~t["inside"]]
     ax.scatter(inside["r_obs"], inside["m_obs"], color=BLUE, s=18, zorder=3, label="real mass, inside")
-    ax.scatter(outside["r_obs"], outside["m_obs"], color=INK, marker="X", s=40, zorder=3, label="real mass, outside")
+    ax.scatter(outside["r_obs"], outside["m_obs"], color=ORANGE, marker="X", s=40, zorder=3, edgecolors="white",
+               linewidths=0.5, label="real mass, outside")   # white edge: stands out against the orange bars
     ax.axhline(0, color=INK, lw=0.8, ls=":")
-    ax.set_title(f"{title}: {t['inside'].mean():.0%} of planets inside", fontsize=10)
+    ax.set_title(f"{title}: {t['inside'].mean():.0%} inside")
     ax.set_xlabel(r"Observed radius [$R_\oplus$]")
     tidy(ax)
 
@@ -242,43 +252,44 @@ def posterior_predictive_check(fits, sample, seed):
     idata, idata_ns = fits["scatter"], fits["no_scatter"]
 
     # (label, short name, replicated data, posterior used for chi2)
+    # labels kept short: they are panel titles / row labels on the slides
     cases = [
-        ("(a) scatter model, same planets", "scatter_same_planets",
+        ("(a) scatter,\nsame planets", "scatter_same_planets",
          diagnostics.replicate_same_planets(idata, sample, seed=seed), idata),
-        ("(b) scatter model, new planets", "scatter_new_planets",
+        ("(b) scatter,\nnew planets", "scatter_new_planets",
          diagnostics.replicate_new_planets(idata, sample, seed=seed), idata),
-        ("(b) no-scatter model, new planets", "no_scatter_new_planets",
+        ("(b) no scatter,\nnew planets", "no_scatter_new_planets",
          diagnostics.replicate_new_planets(idata_ns, sample, seed=seed), idata_ns),   #without intrinsic scatter
     ]
     m_rep = cases[0][2]
     print("replicated data sets:", m_rep.shape[0], "x", m_rep.shape[1], "planets") #checks that the replicated shapes work
 
     # test statistics and p-values
-    fig_t, axes_t = plt.subplots(len(cases), len(diagnostics.STATISTICS), figsize=(16, 2.6 * len(cases)),
+    fig_t, axes_t = plt.subplots(len(cases), len(diagnostics.STATISTICS), figsize=(10, 1.9 * len(cases) + 0.4),
                                  constrained_layout=True)
     p_rows = []
-    for row, (label, short, m_rep, post) in zip(axes_t, cases):
+    for k, (row, (label, short, m_rep, post)) in enumerate(zip(axes_t, cases)):
         alpha, gamma = diagnostics.draws(post.posterior, "alpha"), diagnostics.draws(post.posterior, "gamma")
         t_rep, t_obs, p = diagnostics.p_values(m_rep, sample, alpha, gamma)
-        plot_test_statistics(row, t_rep, t_obs, p, label)
+        plot_test_statistics(row, t_rep, t_obs, p, label, top=(k == 0))
         p_rows.append({"case": short, **p.to_dict()})
-        print(f"{label}: " + ", ".join(f"{k} {v:.2f}" for k, v in p.items()))
+        print(f"{label.replace(chr(10), ' ')}: " + ", ".join(f"{k} {v:.2f}" for k, v in p.items()))
     # p near 0.5: the real data are typical for the model; below ~0.05 or above ~0.95: poorly reproduced.
     # As no scatter model chi2 is zero, the masses lie too close to the relation, compared to the observed masses.
-    axes_t[0, 0].legend(frameon=False, fontsize=8)
-    fig_t.suptitle("Posterior predictive test statistics: p = P(T_rep >= T_obs)", fontsize=11)
+    # p = P(T_rep >= T_obs); the legend goes below the figure, the panels are too small for it
+    fig_t.legend(*axes_t[0, 0].get_legend_handles_labels(), frameon=False, loc="outside lower center", ncols=2)
     save(fig_t, "ppc_test_statistics.pdf")
 
     #histograms of the mass distribution of the recovered data and the real data
-    fig_d, axes_d = plt.subplots(1, len(cases), figsize=(15, 3.5), sharey=True, constrained_layout=True)
+    fig_d, axes_d = plt.subplots(1, len(cases), figsize=(9, 2.9), sharey=True, constrained_layout=True)
     for ax, (label, _, m_rep, _) in zip(axes_d, cases):
         plot_mass_distribution(ax, m_rep, m_obs, label, np.random.default_rng(seed))
-    axes_d[0].legend(frameon=False, fontsize=9)
+    fig_d.legend(*axes_d[0].get_legend_handles_labels(), frameon=False, loc="outside lower center", ncols=2)
     print("real masses above 40 M_earth (outside the plot):", int((m_obs > 40).sum())) #checks that no mass is outside our range
     save(fig_d, "ppc_mass_distribution.pdf")
 
     # planet by planet, under (b)
-    fig_i, axes_i = plt.subplots(1, 2, figsize=(14, 4.5), sharey=True, constrained_layout=True)
+    fig_i, axes_i = plt.subplots(1, 2, figsize=(8, 3.3), sharey=True, constrained_layout=True)
     interval_tables = []
     for ax, (label, short, m_rep, _), title in zip(axes_i, cases[1:], ("model with scatter", "model without scatter")):
         table = diagnostics.predictive_intervals(m_rep, sample, LEVEL)
@@ -286,7 +297,7 @@ def posterior_predictive_check(fits, sample, seed):
         interval_tables.append(table.assign(model=short.removesuffix("_new_planets")))
         print(f"{title}: {table['inside'].mean():.0%} of the real masses inside their {LEVEL:.0%} interval")
     axes_i[0].set_ylabel(r"Observed mass [$M_\oplus$]")
-    axes_i[0].legend(frameon=False, fontsize=8, loc="upper left")
+    fig_i.legend(*axes_i[0].get_legend_handles_labels(), frameon=False, loc="outside lower center", ncols=3)
     save(fig_i, "ppc_intervals.pdf")
 
     pd.DataFrame(p_rows).round(4).to_csv(RESULTS / "ppc_p_values.csv", index=False, lineterminator="\n")
@@ -298,25 +309,45 @@ def posterior_predictive_check(fits, sample, seed):
 
 # ---------------------------------------------------------------- 3. sensitivity
 
-def plot_forest(table, title, reference, params):
-    """90% interval (line) and mean (dot) of every variant (orange); grey band: the reference fit;
-    dark grey: |shift| > 0.5. The reference itself gets no row, the band already shows it."""
+def plot_forest(table, reference_label, reference, params, note=None):
+    """90% interval (line) and mean (dot) of every variant: dark grey if robust, orange if |shift| > 0.5;
+    grey band: the reference fit. The reference itself gets no row, the band already shows it.
+    note: optional line of text below the figure (e.g. the default priors)."""
     ref = table.loc[reference]
     table = table.drop(index=reference)
-    fig, axes = plt.subplots(1, len(params), figsize=(14, 0.35 * len(table) + 1.5), sharey=True,
+    fig, axes = plt.subplots(1, len(params), figsize=(8, 0.3 * len(table) + 1.6), sharey=True,
                              constrained_layout=True)
     y = np.arange(len(table))[::-1]
     for ax, p in zip(axes, params):
-        ax.axvspan(ref[f"{p} 5%"], ref[f"{p} 95%"], color=INK, alpha=0.12, lw=0)
+        band = ax.axvspan(ref[f"{p} 5%"], ref[f"{p} 95%"], color=INK, alpha=0.12, lw=0)
         ax.axvline(ref[f"{p} mean"], color=INK, lw=1, ls="--")
-        colour = np.where(table[f"{p} shift"].abs() > diagnostics.SHIFT_MAX, INK, ORANGE)
+        shifted = table[f"{p} shift"].abs() > diagnostics.SHIFT_MAX
+        colour = np.where(shifted, ORANGE, INK)
         ax.hlines(y, table[f"{p} 5%"], table[f"{p} 95%"], colors=colour, lw=2)
         ax.scatter(table[f"{p} mean"], y, c=colour, zorder=3)
-        ax.set_title(LABELS[p], fontsize=12)
-        tidy(ax, grid_axis="x")
-    axes[0].set_yticks(y, table.index)
-    fig.suptitle(title, fontsize=11)
+        ax.set_title(LABELS[p])
+        ax.spines[["top", "right"]].set_visible(False)  # no grid: the band and the dashed line are enough
+    axes[0].set_yticks(y, [label.replace(" R_earth", r" $R_\oplus$") for label in table.index])
+    # the legend explains the grey band and the colours (instead of a figure title)
+    handles = [band, plt.Line2D([], [], color=INK, lw=2, marker="o"), plt.Line2D([], [], color=ORANGE, lw=2, marker="o")]
+    labels = [reference_label, f"mean, {LEVEL:.0%} interval", f"shifted by more than {diagnostics.SHIFT_MAX} sd"]
+    legend = fig.legend(handles, labels, frameon=False, loc="outside lower center", ncols=3,
+                        title=note, title_fontsize=9.5)
+    if note:
+        legend.get_title().set_color(INK)
+        legend._legend_box.align = "center"
+        # put the note below the legend entries instead of above them
+        legend._legend_box._children.reverse()
     return fig
+
+
+def default_priors_note():
+    """The default priors (models.PRIORS) in one line, so the labels of the prior variants can be read."""
+    p = models.PRIORS
+    return (rf"defaults: $\alpha \sim N({p['alpha_mu']:g}, {p['alpha_sigma']:g})$,  "
+            rf"$\gamma \sim N({p['gamma_mu']:g}, {p['gamma_sigma']:g})$,  "
+            rf"$\sigma \sim$ HalfNormal$({p['sigma_scale']:g})$,  "
+            rf"$\ln R \sim N(\ln 2, {p['ln_r_sigma']:g})$")
 
 
 def write_table(table, name, params):
@@ -340,7 +371,8 @@ def check_sensitivity(fits, sample, fit_kwargs, seed):
         print(f"fitted prior variant: {label}", flush=True)
     table = diagnostics.add_shifts(pd.DataFrame(rows).T, "default", params)
     write_table(table, "sensitivity_priors.csv", params)
-    save(plot_forest(table, "Prior sensitivity (grey: default priors)", "default", params), "sensitivity_priors.pdf")
+    save(plot_forest(table, "default priors", "default", params, note=default_priors_note()),
+         "sensitivity_priors.pdf")
 
     # radius ranges: all fits (the full sample too), no divergences
     rows = {}
@@ -352,8 +384,7 @@ def check_sensitivity(fits, sample, fit_kwargs, seed):
     reference = "1-4 R_earth"
     table = diagnostics.add_shifts(pd.DataFrame(rows).T, reference, params)
     write_table(table, "sensitivity_radius.csv", params)
-    save(plot_forest(table, "Radius range sensitivity (grey: all 42 planets)", reference, params),
-         "sensitivity_radius.pdf")
+    save(plot_forest(table, r"all 42 planets (1-4 $R_\oplus$)", reference, params), "sensitivity_radius.pdf")
 
 
 # ------------------------------------------------ 4. comparison with Wolfgang et al. (2016)
@@ -385,18 +416,21 @@ def compare_literature(fits, seed):
     w16_mean = w16["C"] * r ** w16["gamma"]
     k = stats.norm.ppf((1 + level) / 2)          # 1.64: half-width of a 90% normal range in sd
 
-    fig, ax = plt.subplots(figsize=(7, 4.8), constrained_layout=True)
-    ax.fill_between(r, one_lo, one_hi, color=ORANGE, alpha=0.25, lw=0, label=f"ours: {level:.0%} range for a single planet")
-    ax.plot(r, np.percentile(mean_r, 50, axis=0), color=ORANGE, lw=2, label="ours: mean mass")
+    fig, ax = plt.subplots(figsize=(4.5, 3.3), constrained_layout=True)
+    ax.fill_between(r, one_lo, one_hi, color=ORANGE, alpha=0.25, lw=0, label=f"Ours: {level:.0%} range for a single planet")
+    ax.plot(r, np.percentile(mean_r, 50, axis=0), color=ORANGE, lw=2, label="Ours: mean mass")
     ax.plot(r, w16_mean - k * w16["scatter"], color=INK, lw=1, ls="--")
     ax.plot(r, w16_mean + k * w16["scatter"], color=INK, lw=1, ls="--",
-            label=f"Wolfgang et al.: {level:.0%} range (±{k:.2f} × 1.9 $M_\\oplus$)")
-    ax.plot(r, w16_mean, color=INK, lw=2, label=r"Wolfgang et al.: mean mass $2.7\,R^{1.3}$")
+            label=f"Wolfgang et al.: {level:.0%} range")
+    ax.plot(r, w16_mean, color=INK, lw=2, label="Wolfgang et al.: mean mass")
     ax.axhline(0, color=INK, lw=0.8, ls=":")
-    ax.set_title("Comparison our relation vs. Wolfgang et al. (2016)", fontsize=11)
     ax.set_xlabel(r"Radius [$R_\oplus$]")
     ax.set_ylabel(r"Mass [$M_\oplus$]")
-    ax.legend(frameon=False, fontsize=9, loc="upper left")
+    ax.set_ylim(top=50)     # room above the curves for the legend
+    # legend order: each mean (solid line) before its range (band / dashed lines)
+    handles, labels = ax.get_legend_handles_labels()
+    order = [1, 0, 3, 2]
+    ax.legend([handles[i] for i in order], [labels[i] for i in order], frameon=False, loc="upper left")
     tidy(ax)
     save(fig, "wolfgang_comparison.pdf")
 

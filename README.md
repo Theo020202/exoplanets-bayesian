@@ -107,7 +107,8 @@ ESS > 400. The checks cover the population parameters and all latent per-planet
 variables. Results are written to `results/convergence_summary.csv` (R-hat, ESS
 and Monte Carlo error per model and parameter), `results/convergence_sampler.csv`
 (divergences, tree depth, BFMI, worst R-hat and ESS per model) and the trace plots
-`results/figures/trace_scatter_model.pdf` and `trace_no_scatter_model.pdf`. The
+`results/figures/trace_scatter_model_alpha_gamma.pdf`, `trace_scatter_model_sigma.pdf`
+(model with scatter, split in two for the slides) and `trace_no_scatter_model.pdf`. The
 functions are in `src/exoplanets_bayesian/diagnostics.py`; explanations and rank,
 ESS and pair plots are in `notebooks/04_eleni_convergence_diagnostics.ipynb`.
 
