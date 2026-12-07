@@ -42,15 +42,35 @@ idata = models.fit_model(sample, train_idx, random_seed=1)
 m_pred = models.predict_heldout(idata, sample, test_idx, random_seed=2)  # observed held-out masses
 ```
 
-- `load_sample()` comes with the data preparation (pull request #1); until that is merged,
-  the example and the prior predictive script do not run on this branch alone.
 - `train_idx`, `test_idx`: row positions (0-based) in `sample`; results come back in the
   order of `test_idx`, and a test planet that was part of the fit raises an error.
 - `predict_heldout` returns an array (draws × held-out planets) including parameter
   uncertainty, intrinsic scatter, radius uncertainty and the reported mass error.
-- `fit_model` does not check divergences; look at `idata.sample_stats["diverging"]` for
-  every fit (e.g. every fold).
+- `fit_model` and `fit_no_scatter_model` sample with `target_accept=0.95`
+  (`models.TARGET_ACCEPT`; PyMC's default 0.8 gave one divergence in the full-sample fit).
+  They do not check divergences; look at `idata.sample_stats["diverging"]` for every fit
+  (e.g. every fold).
 - Worked example: `notebooks/02_theo_model_interface_example.ipynb`.
+
+The fitted relation (all 42 planets, the same sampler settings and seed as scripts 04
+and 05) is made with:
+
+```text
+python scripts/06_mass_radius_relation.py
+```
+
+It prints the posterior of α, γ, σ and the typical mass at 1, 2 and 4 R⊕, and writes
+`results/figures/mass_radius_relation.pdf` (median relation, its 90% band and the 90%
+range for a single planet over the measurements), `results/figures/prior_vs_posterior.pdf`,
+`results/figures/shrinkage.pdf` (measured vs inferred true mass of the noisiest and the most
+precise planets) and `results/figures/scatter_log_vs_linear.pdf` (our scatter, a factor
+e^σ, next to a constant scatter in M⊕).
+
+The prior predictive check, `python scripts/03_prior_predictive_check.py`, writes
+`results/figures/prior_predictive_check.pdf` (the typical mass for 100 prior draws) and
+`results/figures/prior_predictive_measured.pdf` (simulated measured masses, including the
+measurement errors, against the real ones). `python scripts/07_funnel.py` (no fit) writes
+`results/figures/funnel.pdf`, which shows why the true masses are sampled non-centered.
 
 The model comparison is run with:
 
@@ -69,6 +89,69 @@ intrinsic scatter when present, and mass measurement error.
 
 The visual summary is in `notebooks/03_louis_cross_validation.ipynb`.
 
+## Convergence diagnostics
+
+Both models are fitted to all 42 planets with the cross-validation's sampler
+settings, and checked for divergences, R-hat and effective sample size (ESS):
+
+```text
+python scripts/05_model_checks.py
+```
+
+This one script fits each model once and runs the convergence diagnostics,
+the posterior predictive check, the sensitivity analysis and the comparison with
+Wolfgang et al. (2016) below.
+
+Thresholds (Vehtari et al. 2021): no divergences, R-hat < 1.01, bulk and tail
+ESS > 400. The checks cover the population parameters and all latent per-planet
+variables. Results are written to `results/convergence_summary.csv` (R-hat, ESS
+and Monte Carlo error per model and parameter), `results/convergence_sampler.csv`
+(divergences, tree depth, BFMI, worst R-hat and ESS per model) and the trace plots
+`results/figures/trace_scatter_model_alpha_gamma.pdf`, `trace_scatter_model_sigma.pdf`
+(model with scatter, split in two for the slides) and `trace_no_scatter_model.pdf`. The
+functions are in `src/exoplanets_bayesian/diagnostics.py`; explanations and rank,
+ESS and pair plots are in `notebooks/04_eleni_convergence_diagnostics.ipynb`.
+
+## Posterior predictive check
+
+Made by the same script, `scripts/05_model_checks.py`: the observed masses are
+replicated from the posterior of both models. Two kinds of replicated data: (a) the same planets with new measurement noise,
+which checks the measurement model, and (b) new planets with the same radii drawn
+from the population, which checks the power law and the intrinsic scatter. The
+real and replicated data are compared with five test statistics (mean, sd and
+maximum mass, number of negative masses, and χ² around the median relation) and
+their posterior predictive p-values. Results are written to
+`results/ppc_p_values.csv`, `results/ppc_intervals.csv` (90% predictive interval of
+every planet and whether its real mass is inside) and the figures
+`results/figures/ppc_test_statistics.pdf`, `ppc_mass_distribution.pdf` and
+`ppc_intervals.pdf`. The functions are in `src/exoplanets_bayesian/diagnostics.py`
+as well; explanations are in the same notebook.
+
+## Sensitivity analysis
+
+Also made by `scripts/05_model_checks.py` (it adds 16 fits, about 9 minutes;
+`--no-sensitivity` skips it). The model with scatter is fitted again (a) with one
+prior changed at a time (`diagnostics.PRIOR_VARIANTS`, passed to
+`models.fit_model(..., priors=...)`) and (b) on narrower radius ranges (1–3, 1.5–4,
+1–2 and 2–4 R⊕, `diagnostics.RADIUS_RANGES`, fitted with `target_accept=0.95`).
+α, γ and σ are compared with the reference fit by their shift, in units of the
+reference posterior sd (|shift| < 0.5: robust), and their width ratio. Results are
+written to `results/sensitivity_priors.csv`, `results/sensitivity_radius.csv` and
+the forest plots `results/figures/sensitivity_priors.pdf` and
+`sensitivity_radius.pdf`.
+
+## Comparison with Wolfgang et al. (2016)
+
+Also made by `scripts/05_model_checks.py`, from the same fit (no extra sampling).
+Wolfgang et al. found M = 2.7 R^1.3 with a normal scatter of 1.9 M⊕ in linear mass;
+our scatter is log-normal, so our posterior is converted to the mean mass and the
+standard deviation of the true mass (`diagnostics.mass_moments`) before comparing.
+90% level, like all intervals of the model checks. Written to
+`results/wolfgang_comparison.csv` (mean mass and scatter at 1, 1.5, 2, 3 and 4 R⊕)
+and `results/figures/wolfgang_comparison.pdf` (both relations with the 90% range for
+a single planet). Figures use the team colours: measured data blue, model orange,
+reference lines dark grey.
+
 ## Repository structure
 
 ```
@@ -84,6 +167,7 @@ exoplanets-bayesian/
 │   ├── simulation.py    synthetic data from the generative model
 │   ├── models.py        PyMC models
 │   ├── validation.py    predictive checks, cross-validation
+│   ├── diagnostics.py   model checks: convergence, predictive check, sensitivity, literature
 │   └── plotting.py      shared plot functions
 ├── results/
 │   ├── figures/         figures for the report and presentation

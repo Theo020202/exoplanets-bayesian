@@ -1,0 +1,4 @@
+case,mean mass,sd of masses,max mass,negative masses,chi2 around relation
+scatter_same_planets,0.6958,0.568,0.8498,0.7195,0.4885
+scatter_new_planets,0.7002,0.6858,0.914,0.7032,0.6295
+no_scatter_new_planets,0.6258,0.3167,0.7215,0.6428,0.001

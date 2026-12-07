@@ -10,15 +10,22 @@ written with the standard deviation, as in PyMC::
 
     alpha ~ Normal(0.5, 1),  gamma ~ Normal(1.5, 0.75),  sigma ~ HalfNormal(0.5)
 
-exp(alpha) * R^gamma is the conditional median true mass. The true masses are
-sampled non-centered (ln M = mu + sigma * z), the true radii centered.
+exp(alpha) * R^gamma is the conditional median true mass. To sample the
+posterior, the true masses use a non-centered parametrization (sampled
+coordinate z, with ln M = mu + sigma * z) and the true radii a centered one
+(sampled coordinate ln R).
+
+Two uses: fit all planets (fit_model(sample)) to infer alpha, gamma and sigma,
+or hold out the masses of some planets for cross-validation (below).
+build_no_scatter_model / fit_no_scatter_model are the same model with sigma
+fixed to zero, the comparison model of the cross-validation.
 
 Held-out evaluation (for cross-validation): the model is fitted with the mass
 measurements of the training planets only, while the radius measurements of
 all planets are kept. Held-out masses never enter the fit; their latent true
 masses are then drawn from the population given the posterior and their
-radii, so predictions include parameter uncertainty, intrinsic scatter and
-radius uncertainty. predict_heldout adds the mass measurement error.
+radii, so predictions include parameter uncertainty (alpha, gamma, sigma),
+intrinsic scatter and radius uncertainty. predict_heldout adds the mass measurement error.
 
 ``sample`` is a table with the columns of ``data.load_sample()``: ``m_obs``,
 ``m_err`` (M_earth), ``r_obs``, ``r_err`` (R_earth). Indices are positions
@@ -36,6 +43,10 @@ import pymc as pm
 
 COLUMNS = ("m_obs", "m_err", "r_obs", "r_err")
 
+# NUTS target acceptance rate for both models. PyMC's default 0.8 gave one divergence in the
+# full-sample fit; 0.95 (smaller steps) gives none, with the same posterior.
+TARGET_ACCEPT = 0.95
+
 # Prior settings, checked with scripts/03_prior_predictive_check.py
 PRIORS = {
     "alpha_mu": 0.5, "alpha_sigma": 1.0,      # median mass at 1 R_earth: 0.2-12 M_earth (95%)
@@ -50,6 +61,7 @@ def _arrays(sample: pd.DataFrame) -> dict[str, np.ndarray]:
 
 
 def _indices(idx, n: int, name: str) -> np.ndarray:
+    """Valid planet positions: all planets if idx is None, else idx checked (non-empty, integers in 0..n-1, no duplicates)."""
     if idx is None:
         return np.arange(n)
     idx = np.asarray(idx).ravel()
@@ -64,19 +76,32 @@ def _indices(idx, n: int, name: str) -> np.ndarray:
     return idx
 
 
-def build_model(sample: pd.DataFrame, train_idx=None) -> pm.Model:
-    """Build the model. Only the masses of ``train_idx`` (default: all planets) enter the likelihood."""
+def _priors(priors) -> dict:
+    """PRIORS with the given entries replaced (used for the prior sensitivity check)."""
+    unknown = set(priors or {}) - set(PRIORS)
+    if unknown:
+        raise ValueError(f"unknown prior settings {sorted(unknown)}; allowed: {sorted(PRIORS)}")
+    return {**PRIORS, **(priors or {})}
+
+
+def build_model(sample: pd.DataFrame, train_idx=None, *, priors=None) -> pm.Model:
+    """Build the model. Only the masses of ``train_idx`` (default: all planets) enter the likelihood.
+
+    ``priors``: optional dict replacing some entries of PRIORS, e.g. ``{"sigma_scale": 1.0}``.
+    """
     arr = _arrays(sample)
     n = len(sample)
     train = _indices(train_idx, n, "train_idx")
+    p = _priors(priors)
 
     with pm.Model(coords={"planet": np.arange(n), "train": train}) as model:
-        alpha = pm.Normal("alpha", mu=PRIORS["alpha_mu"], sigma=PRIORS["alpha_sigma"])
-        gamma = pm.Normal("gamma", mu=PRIORS["gamma_mu"], sigma=PRIORS["gamma_sigma"])
-        sigma = pm.HalfNormal("sigma", sigma=PRIORS["sigma_scale"])
+        alpha = pm.Normal("alpha", mu=p["alpha_mu"], sigma=p["alpha_sigma"])
+        gamma = pm.Normal("gamma", mu=p["gamma_mu"], sigma=p["gamma_sigma"])
+        sigma = pm.HalfNormal("sigma", sigma=p["sigma_scale"])
 
-        # start the true radii at the measured ones (the radius errors are only a few percent)
-        ln_radius = pm.Normal("ln_radius_latent", mu=PRIORS["ln_r_mu"], sigma=PRIORS["ln_r_sigma"],
+        # centre the chains' random starting points (PyMC jitters each start by up to +-1 in ln R)
+        # on the measured radii; the radius errors are only a few percent
+        ln_radius = pm.Normal("ln_radius_latent", mu=p["ln_r_mu"], sigma=p["ln_r_sigma"],
                               dims="planet", initval=np.log(arr["r_obs"]))
         mu = alpha + gamma * ln_radius
         z = pm.Normal("z", mu=0, sigma=1, dims="planet")
@@ -140,15 +165,17 @@ def build_no_scatter_model(sample: pd.DataFrame, train_idx=None) -> pm.Model:
 
 
 def fit_model(sample: pd.DataFrame, train_idx=None, *,
-              draws: int = 1000, tune: int = 1000, chains: int = 4, random_seed=None,
-              **sample_kwargs) -> az.InferenceData:
+              draws: int = 1000, tune: int = 1000, chains: int = 4, random_seed=None, priors=None,
+              target_accept: float = TARGET_ACCEPT, **sample_kwargs) -> az.InferenceData:
     """Fit the model with NUTS. The training positions are stored in ``idata.posterior.attrs``.
 
     Divergences are not checked here; look at ``idata.sample_stats["diverging"]`` for every fit.
+    ``priors``: optional dict replacing some entries of PRIORS (see build_model).
     """
-    model = build_model(sample, train_idx)
+    model = build_model(sample, train_idx, priors=priors)
     with model:
-        idata = pm.sample(draws=draws, tune=tune, chains=chains, random_seed=random_seed, **sample_kwargs)
+        idata = pm.sample(draws=draws, tune=tune, chains=chains, random_seed=random_seed,
+                          target_accept=target_accept, **sample_kwargs)
     train = _indices(train_idx, len(sample), "train_idx")
     idata.posterior.attrs["train_idx"] = json.dumps(train.tolist())
     return idata
@@ -162,6 +189,7 @@ def fit_no_scatter_model(
     tune: int = 1000,
     chains: int = 4,
     random_seed=None,
+    target_accept: float = TARGET_ACCEPT,
     **sample_kwargs,
 ) -> az.InferenceData:
     """Fit the mass-radius model without intrinsic scatter."""
@@ -173,6 +201,7 @@ def fit_no_scatter_model(
             tune=tune,
             chains=chains,
             random_seed=random_seed,
+            target_accept=target_accept,
             **sample_kwargs,
         )
 
