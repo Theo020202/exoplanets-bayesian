@@ -1,0 +1,222 @@
+% ==== BEGIN Mariasole backup (M1-M6) =========================================================
+% Pasted unchanged under "% ---- Mariasole" in the shared talks/backup.tex.
+% Canonical copy: presentation/talks/mariasole_backup.tex in the repository.
+% Uses only \ms... macros (values.tex), \msmuted, \msRtrue and \msfigdir (talks/mariasole.tex, loaded earlier).
+
+% ---------------------------------------------------------------------------------------
+% M1: every selection decision, the radius boundary and the two negative masses
+\begin{frame}{M1 · Selection details and negative masses (Mariasole)}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \small
+      \begin{tabular}{@{}lr@{}}
+        \toprule
+        Table 2 rows & \msNCatalogue \\
+        \midrule
+        not in RV baseline (no note 0) & $-\msNNotBaseline$ \\
+        $R^{\mathrm{obs}}$ outside $1$--$4\,\Rearth$ & $-\msNRadiusOut$ \\
+        upper limit only: note 4 / 5 / 6 & $-7 / {-1} / {-1}$ \\
+        \midrule
+        \textbf{selected} & \textbf{\msNSelected} \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.8em}
+      {\scriptsize
+      Rules applied in this order; each row counted at its first failing rule.\\
+      On the boundary: Kepler-68\,c ($1.00\,\Rearth$) included;\\
+      Kepler-4\,b ($4.00\,\Rearth$) not in the RV baseline.\\
+      Notes 4--6: $\delta M$ is a $2\sigma$ upper limit, not a $1\sigma$ error.}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \small
+      \textcolor{ourorange}{\textbf{Negative mass estimates, kept}}\\[0.3em]
+      {\footnotesize
+      \begin{tabular}{@{}lrr@{}}
+        \toprule
+        planet & $M^{\mathrm{obs}}$ [$\Mearth$] & $R^{\mathrm{obs}}$ [$\Rearth$] \\
+        \midrule
+        Kepler-100\,d & $-4.36 \pm 4.1$ & $1.61$ \\
+        Kepler-113\,c & $-4.6 \pm 6.2$  & $2.19$ \\
+        \bottomrule
+      \end{tabular}}
+
+      \vspace{0.8em}
+      {\scriptsize
+      An RV mass is a noisy estimate: for a light planet with a large error it can fall below zero.
+      The likelihood in linear mass, $\mathcal{N}(M^{\mathrm{true}}, \delta M)$ with $M^{\mathrm{true}} > 0$,
+      uses these values as they are. Dropping or clipping them would bias the masses upwards.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+% M2: the simulation settings, and the one mismatch between generator and model:
+% the distribution of the true radii vs the model's prior on the latent radii
+\begin{frame}{M2 · Simulation settings and the radius prior (Mariasole)}
+  \begin{columns}[c]
+    \begin{column}{0.44\textwidth}
+      \footnotesize
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        planets, seed & \msSimN, \msSimSeed \\
+        $\alpha, \gamma, \sigma$ & $\msSimAlpha$, $\msSimGamma$, $\msSimSigma$ \\
+        true radii & log-uniform, $1$--$4\,\Rearth$ \\
+        errors $(\delta M_i, \delta R_i)$ & real pairs, resampled \\
+        cuts, clipping & none \\
+        \midrule
+        $M^{\mathrm{obs}} < 0$ & \msSimNegative \\
+        $R^{\mathrm{obs}}$ outside $1$--$4\,\Rearth$ & \msSimROutside \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.6em}
+      {\scriptsize\msmuted{Realised scatter of this draw: \msSimRealisedSigma{} (not \msSimSigma).}}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=0.82\linewidth, height=4.6cm, xmin=-0.9, xmax=2.3, ymin=0, ymax=1.4,
+                     xlabel={$\ln \msRtrue$}, ytick=\empty, axis lines*=left,
+                     tick label style={font=\scriptsize}, label style={font=\small},
+                     legend style={draw=none, fill=none, font=\scriptsize, at={(0.02, 0.99)}, anchor=north west},
+                     legend cell align=left]
+          \addplot[ourink, very thick] coordinates
+            {(-0.9, 0) (0, 0) (0, 0.7213) (1.3863, 0.7213) (1.3863, 0) (2.3, 0)};
+          \addlegendentry{simulation: uniform, $1$--$4\,\Rearth$}
+          \addplot[ourorange, very thick, domain=-0.9:2.3, samples=120]
+            {exp(-0.5*((x - 0.6931)/0.5)^2) / (0.5*sqrt(2*pi))};
+          \addlegendentry{model prior: $\mathcal{N}(\ln 2,\ 0.5)$}
+        \end{axis}
+      \end{tikzpicture}
+
+      {\scriptsize
+      Same centre; prior sd $0.5$ vs $0.40$; prior mass outside $1$--$4\,\Rearth$: $17\,\%$.\\
+      Typical radius error $3\,\%$: the prior carries ${\sim}0.4\,\%$ of the information,
+      so the latent radii follow the data.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+% M3: the single initial fit (seed 42, scripts/08), kept separate from the 90 campaign fits
+\begin{frame}{M3 · Initial single-dataset trial, seed 42 (Mariasole)}
+  \centering
+  \small
+  \begin{tabular}{@{}lrrrrrc@{}}
+    \toprule
+    & true & mean & median & sd & 90\,\% credible interval & inside? \\
+    \midrule
+    $\alpha$ & $\msSimAlphaValue$ & $\msRecAlphaMean$ & $\msRecAlphaMedian$ & $\msRecAlphaSd$ & $[\msRecAlphaLow, \msRecAlphaHigh]$ & yes \\
+    $\gamma$ & $\msSimGamma$ & $\msRecGammaMean$ & $\msRecGammaMedian$ & $\msRecGammaSd$ & $[\msRecGammaLow, \msRecGammaHigh]$ & yes \\
+    $\sigma$ & $\msSimSigma$ & $\msRecSigmaMean$ & $\msRecSigmaMedian$ & $\msRecSigmaSd$ & $[\msRecSigmaLow, \msRecSigmaHigh]$ & no \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.3em}
+  {\scriptsize\msmuted{equal-tailed: posterior quantiles 0.05 and 0.95, 4 chains pooled}}
+
+  \vspace{0.3em}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \footnotesize
+      \textcolor{ourorange}{\textbf{Settings}}\\[0.2em]
+      shared model, team priors unchanged\\
+      NUTS, 4 chains $\times$ 1000 draws, 1000 tuning\\
+      \texttt{target\_accept} $= 0.95$, MCMC seed 2042\\
+      about \msRecRuntime{}\,s per fit
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \footnotesize
+      \textcolor{ourorange}{\textbf{Diagnostics}} {\scriptsize ($\alpha, \gamma, \sigma$ and all per-planet variables)}\\[0.2em]
+      \msRecDivergences{} divergences;\ max $\hat{R} = \msRecRhatMax$\\
+      min ESS bulk / tail: \msRecEssBulkMin{} / \msRecEssTailMin\\
+      max tree depth \msRecTreeDepthMax{} (limit 10);\ min BFMI \msRecBfmiMin
+    \end{column}
+  \end{columns}
+
+  \vspace{0.4em}
+  {\scriptsize
+  Least-squares fit to this dataset's true values: $\alpha = \msSimRealisedAlpha$, $\gamma = \msSimRealisedGamma$,
+  realised scatter \msSimRealisedSigma; the posteriors lie near these.\\
+  One fit neither shows nor rules out bias; the campaign (slide 5, M4--M6) uses 30 datasets per scenario.}
+\end{frame}
+% ---------------------------------------------------------------------------------------
+% M4: how often the 90 % credible intervals contain the truth, acceptable vs all completed fits
+\begin{frame}{M4 · Campaign: interval inclusion (Mariasole)}
+  \centering
+  \includegraphics[width=\textwidth, height=0.5\textheight, keepaspectratio]{\msfigdir recovery_campaign_inclusion}
+
+  \vspace{0.2em}
+  {\footnotesize
+  Equal-tailed 90\,\% \emph{credible} intervals for $\alpha, \gamma, \sigma$ (not predictive intervals for masses).
+  Acceptable fits: $n = \msCampAccHalf / \msCampAccRef / \msCampAccDouble$; all completed: $n = 30$ each; showing both
+  checks the sensitivity to diagnostic filtering. With ${\sim}30$ datasets an inclusion rate has a standard error of
+  about \msCampSeInclusion{} percentage points.\\[0.2em]
+  \msmuted{Fixed-parameter recovery at one setting: 90\,\% inclusion is not guaranteed here;
+  simulation-based calibration (parameters drawn from the prior) would test the average.}}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+% M5: precision: interval width and RMSE grow with the measurement uncertainty
+\begin{frame}{M5 · Campaign: precision and measurement uncertainty (Mariasole)}
+  \centering
+  \includegraphics[width=\textwidth, height=0.52\textheight, keepaspectratio]{\msfigdir recovery_campaign_widths}
+
+  \vspace{0.2em}
+  {\footnotesize
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    acceptable fits, $\times 0.5$ / $\times 1$ / $\times 2$ & $\alpha$ & $\gamma$ & $\sigma$ \\
+    \midrule
+    RMSE of the posterior mean & \msCampRmseAlpha & \msCampRmseGamma & \msCampRmseSigma \\
+    mean 90\,\% interval width & \msCampWidthAlpha & \msCampWidthGamma & \msCampWidthSigma \\
+    \bottomrule
+  \end{tabular}}
+
+  \vspace{0.2em}
+  {\scriptsize\msmuted{Paired: for each dataset, all three scenarios share the true planets and the standardised noise.}}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+% M6: the four fits that miss a team criterion: kept, reported, and their influence
+\begin{frame}{M6 · Campaign: diagnostics and the four flagged fits (Mariasole)}
+  \begin{columns}[T]
+    \begin{column}{0.56\textwidth}
+      \footnotesize
+      \begin{tabular}{@{}lll@{}}
+        \toprule
+        fit & failed criterion & value \\
+        \midrule
+        half, $j = 8$       & $\hat{R} < 1.01$ & $1.015$ ($z_4$; $\gamma$: $1.014$) \\
+        half, $j = 27$      & $\hat{R} < 1.01$ & $1.013$ ($z_{17}$) \\
+        reference, $j = 8$  & $\hat{R} < 1.01$ & $1.01005$ ($\ln M_{34}$) \\
+        double, $j = 15$    & 0 divergences    & 1 divergence \\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.6em}
+      Three fits exceed the R-hat threshold (tested unrounded: $1.01005 > 1.01$); one has a
+      divergence. Their other primary criteria are met (every ESS $> 600$). The flags were not
+      resolved; sampling problems in these fits are not ruled out.
+
+      \vspace{0.6em}
+      \textcolor{ourorange}{\textbf{Settings}}\\[0.2em]
+      data seed $1000 + j$, MCMC seed $2000 + j$; 4 chains $\times$ 1000 draws after 1000 tuning
+      steps, \texttt{target\_accept} $= 0.95$; about \msCampMinutes{} min in total
+    \end{column}
+    \begin{column}{0.40\textwidth}
+      \footnotesize
+      \textcolor{ourorange}{\textbf{Handling}}\\[0.2em]
+      all \msCampFits{} first attempts kept;\\ none re-run or reclassified.\\
+      Main numbers: the \msCampAcceptable{} acceptable fits ($n = \msCampAccHalf / \msCampAccRef / \msCampAccDouble$);\\
+      all \msCampCompleted{} completed fits ($n = 30$ each) shown alongside.
+
+      \vspace{0.6em}
+      \textcolor{ourorange}{\textbf{Sensitivity to the filtering}}\\[0.2em]
+      Filtering can change aggregate results; comparing both sets checks this. Here mean errors
+      differ by at most \msCampMaxDiffAllAcc{}, widths by at most 0.005; inclusion counts: M4.
+    \end{column}
+  \end{columns}
+\end{frame}
+% ==== END Mariasole backup ===================================================================

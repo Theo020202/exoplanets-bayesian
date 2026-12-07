@@ -448,20 +448,40 @@ def read_refs(path: Path) -> dict[str, str]:
 
     Provisional: the refs.dat layout has not been checked against the ReadMe
     yet, so each line is read as "<code> <text>" (first whitespace-separated
-    token is the code). Continuation lines without a code are appended.
+    token is the code). Numeric codes are right-aligned, so codes 1-9 carry
+    leading blanks (``"  1 Text"``); such a line still starts a new entry. An
+    indented line is a continuation of the previous entry, appended to its
+    text, unless it starts with a numeric code placed before the column where
+    the previous entry's text begins.
     """
     refs: dict[str, str] = {}
     last = None
+    text_col = 0  # column where the previous entry's text starts
     for line in Path(path).read_text(errors="replace").splitlines():
-        if not line.strip():
+        line = line.rstrip()
+        if not line:
             continue
-        if line[:1].isspace() and last is not None:
+        indent = len(line) - len(line.lstrip())
+        code, _, rest = line.strip().partition(" ")
+        new_entry = indent == 0 or last is None or (code.isdigit() and indent < text_col)
+        if not new_entry:
             refs[last] += " " + line.strip()
             continue
-        code, _, rest = line.strip().partition(" ")
         refs[code] = rest.strip()
         last = code
+        text_col = len(line) - len(rest.lstrip()) if rest.strip() else len(line)
     return refs
+
+
+def resolve_refs(codes: str, refs: Mapping[str, str]) -> str:
+    """Text for a reference-code field, which may list several codes ("37,23").
+
+    Codes are split at commas and resolved in their original order; the texts
+    are joined with ``"; "``. Codes absent from ``refs`` are skipped, so a
+    field with no known code gives ``""``.
+    """
+    texts = (refs.get(c.strip(), "") for c in str(codes).split(","))
+    return "; ".join(t for t in texts if t)
 
 
 # --------------------------------------------------------------------------
@@ -557,8 +577,8 @@ def select_sample(
     audit.loc[dup, ["status", "reason"]] = ["unresolved", "duplicate_name"]
 
     sample = audit[audit["status"] == "included"].copy()
-    sample["ref_1_text"] = sample["ref_1"].map(lambda c: refs.get(c, ""))
-    sample["ref_mr_text"] = sample["ref_mr"].map(lambda c: refs.get(c, ""))
+    sample["ref_1_text"] = sample["ref_1"].map(lambda c: resolve_refs(c, refs))
+    sample["ref_mr_text"] = sample["ref_mr"].map(lambda c: resolve_refs(c, refs))
     sample = sample[list(SAMPLE_COLUMNS)].reset_index(drop=True)
     return sample, audit
 

@@ -204,3 +204,22 @@ def test_stored_reference_dataset_matches_configuration():
     real = set(zip(sample["source_row"], sample["m_err"], sample["r_err"]))
     assert set(zip(truth["error_source_row"], obs["m_err"], obs["r_err"])) <= real
     assert json.loads(cfg_path.read_text())["description"].startswith("SYNTHETIC")
+
+
+def test_synthetic_figure_shows_every_planet_unchanged():
+    import matplotlib
+
+    matplotlib.use("Agg")
+    from exoplanets_bayesian.plotting import plot_synthetic_reference
+
+    c = SimulationConfig(n_planets=60, seed=3)
+    obs, truth = simulation.simulate(c, FAKE_PAIRS)
+    params = {"alpha": c.alpha, "gamma": c.gamma, "sigma": c.sigma}
+    fig = plot_synthetic_reference(obs, truth, params, (c.r_min, c.r_max))
+    ax_t, ax_o = fig.axes
+    (true_pts,) = [ln for ln in ax_t.get_lines() if ln.get_marker() == "o"]
+    assert set(zip(true_pts.get_xdata(), true_pts.get_ydata())) == set(zip(truth["r_true"], truth["m_true"]))
+    observed = ax_o.containers[0].lines[0]
+    # every observation at its drawn position, negative masses included, nothing clipped
+    assert set(zip(observed.get_xdata(), observed.get_ydata())) == set(zip(obs["r_obs"], obs["m_obs"]))
+    assert ax_o.get_yscale() == "linear" and ax_o.get_ylim()[0] <= obs["m_obs"].min()

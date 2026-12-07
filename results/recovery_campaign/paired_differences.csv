@@ -1,0 +1,13 @@
+scenario,versus,parameter,quantity,n_pairs,mean_difference,se
+half,reference,alpha,abs_error,30,-0.03207,0.005991
+half,reference,alpha,width,30,-0.133675,0.007298
+half,reference,gamma,abs_error,30,-0.028365,0.007912
+half,reference,gamma,width,30,-0.126859,0.007888
+half,reference,sigma,abs_error,30,-0.016804,0.003734
+half,reference,sigma,width,30,-0.062775,0.003813
+double,reference,alpha,abs_error,30,0.043634,0.013847
+double,reference,alpha,width,30,0.217309,0.014159
+double,reference,gamma,abs_error,30,0.034517,0.011731
+double,reference,gamma,width,30,0.205302,0.014559
+double,reference,sigma,abs_error,30,0.033391,0.008591
+double,reference,sigma,width,30,0.126118,0.008457

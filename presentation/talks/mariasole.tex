@@ -1,0 +1,201 @@
+% Mariasole: motivation, questions, observational sample, simulations, recovery campaign
+% (about 7 minutes, 5 slides; first talk, before Theo).
+% Canonical copy: presentation/talks/mariasole.tex in the repository; copied unchanged to
+% talks/mariasole.tex in Overleaf (see presentation/README.md).
+% Numbers: \ms... macros in values.tex (block in presentation/values_mariasole.tex).
+% Figures: results/figures/ in the repository, figures/Mariasole/ in Overleaf, same file names
+% (scripts/09). \msfigdir is that prefix: Mariasole/ here, empty in presentation/preview_mariasole.tex.
+% Everything defined here starts with "ms", so nothing clashes with the other talks, and nothing
+% defined later (e.g. in talks/theo.tex) is used.
+
+\newcommand{\msMtrue}{M_i^{\mathrm{true}}}
+\newcommand{\msRtrue}{R_i^{\mathrm{true}}}
+\newcommand{\msMobs}{M_i^{\mathrm{obs}}}
+\newcommand{\msRobs}{R_i^{\mathrm{obs}}}
+\newcommand{\msmuted}[1]{{\color{ourink!65}#1}}
+\providecommand{\msfigdir}{Mariasole/}
+
+\tikzset{
+  msbox/.style={rectangle, rounded corners, fill=ourink!7, minimum height=9mm, minimum width=24mm,
+                align=center, font=\small, inner sep=4pt},
+  msmine/.style={msbox, fill=ourblue!18},
+  msarrow/.style={-{Stealth[length=2mm]}, thick, ourink},
+  msfeedback/.style={-{Stealth[length=2mm]}, thick, dashed, ourorange},
+  mslabel/.style={font=\scriptsize, text=ourink!75, align=center},
+  mscount/.style={rectangle, rounded corners, draw=ourink, thick, minimum width=17mm,
+                  minimum height=13mm, align=center},
+}
+
+\section{Data and simulations (Mariasole)}
+
+% ---------------------------------------------------------------------------------------
+% Slide 1 (1:10): motivation. Radius from the transit, mass from radial velocities; the same
+% radius allows different compositions, so mass adds information. Measured masses are noisy.
+\begin{frame}{How heavy is a planet of a given size?}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+      \centering
+      \includegraphics[width=\textwidth, height=0.86\textheight, keepaspectratio]{\msfigdir mass_radius_observed_slide}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \small
+      \textcolor{ourorange}{\textbf{Radius}} from the transit,\\
+      \textcolor{ourorange}{\textbf{mass}} from radial velocities (RV)
+
+      \vspace{0.9em}
+      Same radius, different composition:
+      mass separates rocky planets from planets with gas envelopes\\
+      {\scriptsize\msmuted{most $1.6\,\Rearth$ planets are not rocky (Rogers 2015)}}
+
+      \vspace{0.9em}
+      RV masses are noisy:\\
+      \msNNegative{} of \msNSelected{} estimates are \emph{negative}
+
+      \vspace{0.9em}
+      {\scriptsize\msmuted{data: Wolfgang, Rogers \& Ford (2016)}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+% Slide 2 (0:55): the two questions and the workflow. Solid arrows: what each step needs.
+% Dashed: feedback. Shaded: this talk. The recovery check fits the same model to synthetic
+% data with known parameters: it checks the inference, before we trust the real-data fit.
+\begin{frame}{Our questions and Bayesian workflow}
+  \textcolor{ourorange}{\textbf{1}}\ \parbox[t]{0.42\textwidth}{\raggedright How much \alert{intrinsic scatter}
+    remains after accounting for measurement errors?}\hfill
+  \textcolor{ourorange}{\textbf{2}}\ \parbox[t]{0.42\textwidth}{\raggedright How reliably can we
+    \alert{predict mass} from radius?}
+
+  \vspace{0.4em}
+  \centering
+  % explicit coordinates (cm): only the TikZ libraries loaded in main.tex are needed
+  \begin{tikzpicture}
+    \node[msmine] (data)  at (0, 0)       {Data preparation\\{\scriptsize \msNSelected{} planets}};
+    \node[msbox]  (model) at (3.4, 0)     {Hierarchical\\model};
+    \node[msbox]  (fit)   at (6.8, 0)     {Fit to\\real data};
+    \node[msbox]  (cv)    at (10.4, 0.6) {Predictive\\evaluation};
+    \node[msbox]  (checks) at (10.4, -0.6) {Model\\checking};
+    \node[msmine] (sim)   at (0, -1.8)      {Synthetic data\\{\scriptsize known $\alpha, \gamma, \sigma$}};
+    \node[msmine] (rec)   at (3.4, -1.8)    {Recovery\\check};
+
+    % what each step needs
+    \draw[msarrow] (data) -- (model);
+    \draw[msarrow] (model) -- (fit);
+    \draw[msarrow] (fit.east) -- (cv.west);
+    \draw[msarrow] (fit.east) -- (checks.west);
+    \draw[msarrow] (data) -- node[mslabel, left] {real\\errors} (sim);
+    \draw[msarrow] (sim) -- (rec);
+    \draw[msarrow] (model) -- node[mslabel, right] {same\\model} (rec);
+    % feedback
+    \draw[msfeedback] (rec.east) -| node[mslabel, pos=0.3, above] {trust the\\inference?} (fit.south);
+    \draw[thick, dashed, ourorange] (cv.north) -- (10.4, 1.3);
+    \draw[msfeedback] (checks.east) -- (11.9, -0.6) -- (11.9, 1.3) -- (3.4, 1.3)
+      node[mslabel, above, pos=0.5] {revise the model if a check fails} -- (model.north);
+
+    \node[mslabel, anchor=east] at (11.9, -2.45)
+      {Theo: model, fit \ $\cdot$ \ Louis: prediction \ $\cdot$ \ Eleni: checks};
+  \end{tikzpicture}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+% Slide 3 (1:15): the selection, every count from the selection audit (scripts/01). The radius
+% cut is on the observed radius and inclusive. Negative masses are measurements, not errors.
+\begin{frame}{From the catalogue to \msNSelected{} planets}
+  \centering
+  \begin{tikzpicture}[node distance=21mm]
+    \node[mscount] (all) {{\Large \msNCatalogue}\\[-0.1em] {\scriptsize planets}};
+    \node[mscount, right=of all] (base) {{\Large \msNBaseline}};
+    \node[mscount, right=of base] (rad) {{\Large \msNRadius}};
+    \node[mscount, right=of rad, draw=ourorange, very thick] (sel)
+      {{\Large\color{ourorange} \msNSelected}\\[-0.1em] {\scriptsize fitted}};
+    \draw[msarrow] (all) -- node[mslabel, above] {RV baseline\\sample} node[mslabel, below] {$-\msNNotBaseline$} (base);
+    \draw[msarrow] (base) -- node[mslabel, above] {$1 \le R^{\mathrm{obs}} \le 4\,\Rearth$\\inclusive} node[mslabel, below] {$-\msNRadiusOut$} (rad);
+    \draw[msarrow] (rad) -- node[mslabel, above] {mass is not only\\an upper limit} node[mslabel, below] {$-\msNUpperLimit$} (sel);
+    \node[mslabel, below=2mm of all] {Table 2 of\\Wolfgang, Rogers\\\& Ford (2016)};
+  \end{tikzpicture}
+
+  \vspace{1.6em}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \small
+      \textcolor{ourorange}{\textbf{Kept as measured}}\\[0.2em]
+      \msNNegative{} negative mass estimates, e.g.\\
+      Kepler-100\,d: $-4.4 \pm 4.1\,\Mearth$\\
+      {\scriptsize\msmuted{noisy, consistent with a small positive mass}}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \small
+      \textcolor{ourorange}{\textbf{Not modified}}\\[0.2em]
+      linear units, no clipping, no logarithm;\\
+      upper limits are not turned into errors
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+% Slide 4 (1:30): synthetic planets. Two kinds of spread: intrinsic scatter (left, true masses
+% around the relation, in ln M) and measurement noise (right, in linear M and R). Priors and the
+% sampler are Theo's.
+\begin{frame}{Synthetic planets with known parameters}
+  \centering
+  \includegraphics[width=\textwidth, height=0.53\textheight, keepaspectratio]{\msfigdir synthetic_reference_data}
+
+  \vspace{0.3em}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \small
+      $\ln \msMtrue \sim \mathcal{N}\big(\alpha + \gamma \ln \msRtrue,\ \sigma\big)$\\[0.2em]
+      $\msMobs \sim \mathcal{N}\big(\msMtrue,\ \delta M_i\big)$, \
+      $\msRobs \sim \mathcal{N}\big(\msRtrue,\ \delta R_i\big)$\\[0.2em]
+      {\scriptsize\msmuted{$\mathcal{N}$(mean, sd); errors $\delta M_i, \delta R_i$ from the real planets}}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \small
+      $e^{\alpha} = 3\,\Mearth$ \ {\scriptsize typical mass at $1\,\Rearth$} \ ($\alpha = \msSimAlpha$)\\[0.1em]
+      $\gamma = \msSimGamma$ \ {\scriptsize how fast mass grows with radius}\\[0.1em]
+      $\sigma = \msSimSigma$ \ {\scriptsize factor $e^{\sigma} \approx \msSimScatterFactor$ at fixed radius}\\[0.2em]
+      {\scriptsize\msmuted{\msSimN{} planets, true radii log-uniform, $1$--$4\,\Rearth$}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------
+% Slide 5 (2:10): the repeated recovery campaign (scripts/10). Main numbers: diagnostically
+% acceptable fits; all completed fits, the four flagged fits and the single seed-42 trial are in
+% the backup (M3-M6). Bars in the figure: +- 1.96 SE across datasets, not posterior intervals.
+% Cautious wording: no clearly detected bias at this one parameter setting; not a proof.
+\begin{frame}{Can we recover the generating parameters?}
+  \centering
+  {\footnotesize
+  \msCampN{} planets \ $\cdot$ \ \msCampReps{} paired datasets per scenario \ $\cdot$ \
+  errors $\times 0.5$, $\times 1$, $\times 2$ \ $\cdot$ \
+  \msCampAcceptable{}/\msCampFits{} fits pass diagnostics\\
+  {\scriptsize\msmuted{figure: these \msCampAcceptable{} fits, $n = \msCampAccHalf / \msCampAccRef / \msCampAccDouble$;
+  all \msCampCompleted{} completed fits in the backup}}}
+
+  \vspace{0.2em}
+  \includegraphics[width=\textwidth, height=0.44\textheight, keepaspectratio]{\msfigdir recovery_campaign_errors}
+
+  \vspace{0.1em}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \footnotesize
+      \textcolor{ourorange}{\textbf{No clearly detected bias}}\\[0.1em]
+      mean errors within 2 SE of 0
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \footnotesize
+      \textcolor{ourorange}{\textbf{Precision follows the noise}}\\[0.1em]
+      $\gamma$ interval width \msCampWidthGamma
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \footnotesize
+      \textcolor{ourorange}{\textbf{Limits}}\\[0.1em]
+      one setting, 30 datasets: no proof of unbiasedness
+    \end{column}
+  \end{columns}
+
+  \vspace{0.4em}
+  {\scriptsize\msmuted{Next, Theo: the model behind these fits.}}
+\end{frame}
