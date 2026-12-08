@@ -59,6 +59,19 @@ def test_log_density_matches_the_specification():
         assert np.isclose(logp(p), logp_by_hand(sample, TRAIN, p), rtol=1e-8)
 
 
+@pytest.mark.parametrize("build", [models.build_model, models.build_no_scatter_model])
+def test_measured_radius_not_positive_gives_a_valid_start(build):
+    """Simulated data can have r_obs <= 0; the start must stay finite, the others unchanged."""
+    sample = fake_sample()
+    sample.loc[2, "r_obs"], sample.loc[5, "r_obs"] = -0.1, 0.0
+    model = build(sample)
+    start = model.initial_point()
+    expected = np.log(sample["r_obs"].to_numpy().clip(min=1e-300))
+    expected[[2, 5]] = models.PRIORS["ln_r_mu"]
+    assert np.allclose(start["ln_radius_latent"], expected)
+    assert np.isfinite(model.compile_logp()(start))
+
+
 def test_heldout_data_do_not_change_the_log_density():
     sample = fake_sample()
     changed = sample.copy()
