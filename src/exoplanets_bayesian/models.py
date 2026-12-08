@@ -76,6 +76,16 @@ def _indices(idx, n: int, name: str) -> np.ndarray:
     return idx
 
 
+def _ln_radius_start(r_obs: np.ndarray, ln_r_mu: float) -> np.ndarray:
+    """Starting values of ln R_true: the measured radius, or the prior centre where it is <= 0.
+
+    Simulated data with large radius errors can contain measured radii <= 0. The model handles
+    them (the radius measurement is linear), only their logarithm cannot be a starting value.
+    """
+    positive = r_obs > 0
+    return np.where(positive, np.log(np.where(positive, r_obs, 1.0)), ln_r_mu)
+
+
 def _priors(priors) -> dict:
     """PRIORS with the given entries replaced (used for the prior sensitivity check)."""
     unknown = set(priors or {}) - set(PRIORS)
@@ -102,7 +112,7 @@ def build_model(sample: pd.DataFrame, train_idx=None, *, priors=None) -> pm.Mode
         # centre the chains' random starting points (PyMC jitters each start by up to +-1 in ln R)
         # on the measured radii; the radius errors are only a few percent
         ln_radius = pm.Normal("ln_radius_latent", mu=p["ln_r_mu"], sigma=p["ln_r_sigma"],
-                              dims="planet", initval=np.log(arr["r_obs"]))
+                              dims="planet", initval=_ln_radius_start(arr["r_obs"], p["ln_r_mu"]))
         mu = alpha + gamma * ln_radius
         z = pm.Normal("z", mu=0, sigma=1, dims="planet")
         ln_mass = pm.Deterministic("ln_mass_latent", mu + sigma * z, dims="planet")
@@ -136,7 +146,7 @@ def build_no_scatter_model(sample: pd.DataFrame, train_idx=None) -> pm.Model:
             mu=PRIORS["ln_r_mu"],
             sigma=PRIORS["ln_r_sigma"],
             dims="planet",
-            initval=np.log(arr["r_obs"]),
+            initval=_ln_radius_start(arr["r_obs"], PRIORS["ln_r_mu"]),
         )
 
         ln_mass = pm.Deterministic(
