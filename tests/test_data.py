@@ -52,6 +52,54 @@ def test_selection_outcomes(fake_raw_dir):
     assert sample["ref_1_text"].eq("FAKE reference one").all()
 
 
+# ARTIFICIAL refs.dat in the CDS style: right-aligned numeric codes (1-9 carry
+# leading blanks) and continuation lines indented to the text column. The real
+# refs.dat has not been available (see data/README.md).
+FAKE_CDS_REFS = """\
+  1 FAKE Author A. 2010, ApJ, 1, 1
+  9 FAKE Author B. 2011, ApJ, 2, 2,
+    continued over a second line
+    and a third
+ 23 FAKE Author C. 2012, AJ, 3, 3
+ 37 FAKE Author D. 2013, MNRAS, 4, 4
+    2013 continuation starting with digits
+100 FAKE Author E. 2014, A&A, 5, 5
+"""
+
+
+def test_read_refs_leading_whitespace_codes_and_continuations(tmp_path):
+    p = tmp_path / "refs.dat"
+    p.write_text(FAKE_CDS_REFS)
+    refs = data.read_refs(p)
+    assert list(refs) == ["1", "9", "23", "37", "100"]
+    assert refs["1"] == "FAKE Author A. 2010, ApJ, 1, 1"
+    assert refs["9"] == "FAKE Author B. 2011, ApJ, 2, 2, continued over a second line and a third"
+    assert refs["37"] == "FAKE Author D. 2013, MNRAS, 4, 4 2013 continuation starting with digits"
+    assert refs["100"] == "FAKE Author E. 2014, A&A, 5, 5"
+
+
+def test_read_refs_unindented_layout_unchanged(fake_raw_dir):
+    assert data.read_refs(fake_raw_dir / "refs.dat") == {"r1": "FAKE reference one", "r2": "FAKE reference two"}
+
+
+def test_multiple_reference_codes_resolved_in_order(tmp_path):
+    p = tmp_path / "refs.dat"
+    p.write_text(FAKE_CDS_REFS)
+    refs = data.read_refs(p)
+    assert data.resolve_refs("37,23", refs) == f"{refs['37']}; {refs['23']}"
+    assert data.resolve_refs("23,37", refs) == f"{refs['23']}; {refs['37']}"
+    assert data.resolve_refs("1", refs) == refs["1"]
+    assert data.resolve_refs("", refs) == "" and data.resolve_refs("999", refs) == ""
+
+    lines = [fake_line("FAKE-M1", "5.00", "1.00", "2.00", "0.10", "0", ref1="9", mrref="37,23")]
+    (tmp_path / "table2.dat").write_text("\n".join(lines) + "\n")
+    sample, _ = data.select_sample(data.read_table2(tmp_path / "table2.dat"), refs)
+    row = sample.iloc[0]
+    assert (row["ref_1"], row["ref_mr"]) == ("9", "37,23")  # original codes kept
+    assert row["ref_1_text"] == refs["9"]
+    assert row["ref_mr_text"] == f"{refs['37']}; {refs['23']}"
+
+
 def test_negative_and_zero_masses_retained_unchanged(fake_raw_dir):
     sample, _ = data.select_sample(data.read_table2(fake_raw_dir / "table2.dat"))
     m = dict(zip(sample["name"], sample["m_obs"]))
@@ -321,3 +369,14 @@ def test_script_runs_on_reduced_arxiv_package_without_recreating_omitted_files(t
     sample = pd.read_csv(out / "processed" / "planet_sample.csv")
     assert sample["name"].tolist() == ["FAKE-A", "FAKE-C"] and sample["m_obs"].tolist() == [-2.0, 4.0]
     assert "Package checksums verified" in readme.read_text()
+
+
+def test_plot_title_can_be_omitted_for_slides(fake_raw_dir):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    from exoplanets_bayesian.plotting import OBS_TITLE, plot_mass_radius
+
+    sample, _ = data.select_sample(data.read_table2(fake_raw_dir / "table2.dat"))
+    assert plot_mass_radius(sample).get_title() == OBS_TITLE
+    assert plot_mass_radius(sample, title=None).get_title() == ""

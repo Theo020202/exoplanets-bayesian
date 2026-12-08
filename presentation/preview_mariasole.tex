@@ -1,0 +1,63 @@
+% Preview of Mariasole's slides and backup slides, compiled from the repository alone.
+% The preamble below is copied unchanged from the team presentation's main.tex (Overleaf,
+% 2026-12-07); only \graphicspath points to ../results/figures/. If main.tex changes, copy it again.
+% Compile from this folder:  latexmk -pdf preview_mariasole.tex   (or: tectonic preview_mariasole.tex)
+% The full presentation is compiled in Overleaf; see README.md.
+
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+\usetheme[progressbar=frametitle, numbering=fraction, sectionpage=progressbar]{metropolis}
+\usepackage{iftex}
+\ifPDFTeX                            % pdfLaTeX: load Metropolis' font Fira as a package
+  \usepackage[T1]{fontenc}           % (XeLaTeX finds it by itself)
+  \usepackage[sfdefault]{FiraSans}
+\else                                % XeLaTeX: Fira for text and formulas, loaded by file name
+  \usefonttheme{professionalfonts}
+  \usepackage{unicode-math}
+  \setsansfont{FiraSans}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-SemiBold,
+                         ItalicFont=*-Italic, BoldItalicFont=*-SemiBoldItalic]
+  \setmonofont{FiraMono}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-Bold]
+  \setmathfont{FiraMath-Regular.otf}
+  \setmathfont{latinmodern-math.otf}[range={cal, bfcal}, Scale=MatchUppercase]  % for \mathcal{N}
+  \setmathrm{FiraSans}[Extension=.otf, UprightFont=*-Regular, BoldFont=*-SemiBold,
+                       ItalicFont=*-Italic]   % upright text in formulas ("ln", "true")
+  \setoperatorfont\mathrm
+\fi
+\usepackage{appendixnumberbeamer}   % backup slides are not counted in the slide numbers
+\usepackage{booktabs}               % nicer tables (\toprule, \midrule, \bottomrule)
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, fit}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.16}
+
+% ---- colours: the same as in our figures (src/exoplanets_bayesian/plotting.py) --------
+\definecolor{ourblue}{HTML}{2A78D6}
+\definecolor{ourorange}{HTML}{EB6834}
+\definecolor{ourink}{HTML}{52514E}
+\setbeamercolor{frametitle}{bg=ourink, fg=white}
+\setbeamercolor{progress bar}{fg=ourorange, bg=ourink!25}
+\setbeamercolor{title separator}{fg=ourorange}
+\setbeamercolor{alerted text}{fg=ourorange}
+\setbeamercolor{normal text}{fg=ourink}
+\setbeamercolor{standout}{bg=ourink, fg=white}
+
+% ---- shared commands --------------------------------------------------------------------
+\graphicspath{{../results/figures/}}   % the repository's figures (same names as in Overleaf)
+\newcommand{\todo}[1]{\textcolor{ourorange}{\textbf{TODO:} #1}}
+\newcommand{\Mearth}{M_\oplus}
+\newcommand{\Rearth}{R_\oplus}
+\newcommand{\repo}{\href{https://github.com/Theo020202/exoplanets-bayesian}{github.com/Theo020202/exoplanets-bayesian}}
+
+\input{values_mariasole}
+
+\title{How heavy is a planet of a given size?}
+\subtitle{Preview: Mariasole's slides}
+\date{9 December 2026}
+
+\newcommand{\msfigdir}{}   % figures directly in ../results/figures/ (Overleaf: figures/Mariasole/)
+\begin{document}
+\input{talks/mariasole}
+\appendix
+\input{talks/mariasole_backup}
+\end{document}

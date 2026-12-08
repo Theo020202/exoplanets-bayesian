@@ -152,6 +152,44 @@ and `results/figures/wolfgang_comparison.pdf` (both relations with the 90% range
 a single planet). Figures use the team colours: measured data blue, model orange,
 reference lines dark grey.
 
+## Parameter recovery
+
+The model with scatter is fitted to synthetic datasets with known α, γ, σ to check
+that it recovers the generating values. Same sampler settings and convergence criteria
+as above.
+
+```text
+python scripts/08_parameter_recovery.py   # single initial trial, seed 42 (about 10 s)
+python scripts/10_recovery_campaign.py    # repeated campaign: 3 error scales x 30 datasets (about 18 min)
+```
+
+The initial trial writes `results/recovery_initial_summary.csv`,
+`results/recovery_initial_run.json` and `results/figures/recovery_initial_posteriors.pdf`.
+The campaign writes `results/recovery_campaign/` (configuration, one record per fit,
+detailed and summary tables, run record; resumable) and traces under
+`results/traces/recovery_campaign/` (not committed). Design, diagnostics, results and
+limits are in [data/README.md](data/README.md#parameter-recovery-experiments).
+
+## Presentation figures and slides (Mariasole)
+
+Slide and backup figures of the observed sample, the synthetic reference dataset, the
+initial recovery trial and the recovery campaign (no fitting, a few seconds):
+
+```text
+python scripts/09_presentation_figures.py
+python scripts/09_presentation_figures.py --only campaign   # campaign figures only
+```
+
+Inputs: `data/processed/planet_sample.csv`, `data/simulated/`, the saved trace
+`results/traces/recovery_initial.nc` with `results/recovery_initial_summary.csv`, and the
+campaign summaries `results/recovery_campaign/summary_*.csv`. The initial trace is not
+committed; recreate it with `python scripts/08_parameter_recovery.py`. The campaign figures
+need only the summaries. Writes `results/figures/mass_radius_observed_slide.pdf`,
+`synthetic_reference_data.pdf`, `recovery_initial_posteriors_slide.pdf` and
+`recovery_campaign_errors.pdf`, `recovery_campaign_inclusion.pdf` and
+`recovery_campaign_widths.pdf`. Mariasole's slide sources, and how they are copied into the
+Overleaf presentation, are in [presentation/README.md](presentation/README.md).
+
 ## Repository structure
 
 ```
@@ -161,6 +199,7 @@ exoplanets-bayesian/
 │   ├── processed/       the final planet sample used for fitting
 │   └── simulated/       synthetic planets with known truth, for testing the model
 ├── notebooks/           exploration, one notebook per person/topic
+├── presentation/        Mariasole's slide sources for the Overleaf presentation
 ├── scripts/             scripts that produce the figures in the report
 ├── src/exoplanets_bayesian/
 │   ├── data.py          loading and selecting the sample
@@ -172,6 +211,7 @@ exoplanets-bayesian/
 ├── results/
 │   ├── figures/         figures for the report and presentation
 │   └── traces/          MCMC traces (not committed, regenerate locally)
+├── tests/               automated tests (run with python -m pytest tests)
 ├── environment.yml      shared conda environment
 └── pyproject.toml       makes src/ importable (you never need to edit it)
 ```

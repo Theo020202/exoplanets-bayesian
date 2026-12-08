@@ -1,0 +1,50 @@
+{
+  "command": "python scripts/10_recovery_campaign.py",
+  "git_commit": "fecfcab10db1e7206dc3443740e6d9df04f92a84",
+  "git_branch": "mariasole/wp1-completion",
+  "sources": {
+    "src/exoplanets_bayesian/models.py": {
+      "sha256": "c4a3d6a777fa1cd465be49e82ed5b8410e481fd59f346b1dc198fffb507536d0",
+      "uncommitted_changes": false
+    },
+    "src/exoplanets_bayesian/simulation.py": {
+      "sha256": "8912ec55cb46f7c2298f8c8d39c0d065aac685b3e8378fd34ac6188f3f155305",
+      "uncommitted_changes": false
+    },
+    "src/exoplanets_bayesian/validation.py": {
+      "sha256": "ed3d3f720ae8dd9ca928363dc4beb9f0051f2577882cdf1fde84ece9d2aabc57",
+      "uncommitted_changes": true
+    },
+    "src/exoplanets_bayesian/diagnostics.py": {
+      "sha256": "d4c1e3d89bed13f6b0b57d502b26a51820c7d172905da85da29463f022a51d92",
+      "uncommitted_changes": false
+    },
+    "src/exoplanets_bayesian/data.py": {
+      "sha256": "b38479359305d8e3bff6a76aed66cca74b84baa70f76fec0bf811ea002ba154f",
+      "uncommitted_changes": true
+    },
+    "scripts/10_recovery_campaign.py": {
+      "sha256": "7390bf1fad2cbed504d25637b961b606f3fa5841953021d9ae9ba225d9020356",
+      "uncommitted_changes": true
+    }
+  },
+  "inputs": {
+    "planet_sample.csv": "e9f673b6a02a89dc6b16643ce53cefd211a2c628d793d3e9feac9e33463a1211"
+  },
+  "software": {
+    "python": "3.12.16",
+    "platform": "macOS-26.7.3-arm64-arm-64bit",
+    "pymc": "5.26.1",
+    "arviz": "0.23.4",
+    "numpy": "2.5.4",
+    "pandas": "3.1.0"
+  },
+  "fits_in_this_run": 90,
+  "records_on_disk": 90,
+  "status_counts": {
+    "completed": 90
+  },
+  "acceptable": 86,
+  "runtime_seconds_this_run": 1031.3,
+  "sum_of_fit_seconds": 1060.6
+}
