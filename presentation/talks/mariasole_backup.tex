@@ -1,5 +1,7 @@
-% ==== BEGIN Mariasole backup (M1-M6) =========================================================
+% ==== BEGIN Mariasole backup (M1, M2, M4-M7) =========================================================
 % Pasted unchanged under "% ---- Mariasole" in the shared talks/backup.tex.
+% M3 (single seed-42 trial) and M8 (first 30-replicate campaign) were removed on 2026-12-08 with
+% their superseded outputs; the other frames keep their numbers, so references to M4-M7 stay valid.
 % Canonical copy: presentation/talks/mariasole_backup.tex in the repository.
 % Uses only \ms... macros (values.tex), \msmuted, \msRtrue and \msfigdir (talks/mariasole.tex, loaded earlier).
 
@@ -99,69 +101,35 @@
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
-% M3: the single initial fit (seed 42, scripts/08), kept separate from the 90 campaign fits
-\begin{frame}{M3 · Initial single-dataset trial, seed 42 (Mariasole)}
+% M4: final campaign, how often the 90 % credible intervals contain the truth
+\begin{frame}{M4 · Final campaign: interval inclusion (Mariasole)}
   \centering
-  \small
-  \begin{tabular}{@{}lrrrrrc@{}}
+  \includegraphics{\msfigdir recovery_campaign_300_inclusion_talk}
+
+  {\footnotesize
+  \begin{tabular}{@{}ll@{}}
     \toprule
-    & true & mean & median & sd & 90\,\% credible interval & inside? \\
+    k/n, $\times 0.5$, $\times 1$, $\times 2$ & acceptable fits \,|\, all completed fits \\
     \midrule
-    $\alpha$ & $\msSimAlphaValue$ & $\msRecAlphaMean$ & $\msRecAlphaMedian$ & $\msRecAlphaSd$ & $[\msRecAlphaLow, \msRecAlphaHigh]$ & yes \\
-    $\gamma$ & $\msSimGamma$ & $\msRecGammaMean$ & $\msRecGammaMedian$ & $\msRecGammaSd$ & $[\msRecGammaLow, \msRecGammaHigh]$ & yes \\
-    $\sigma$ & $\msSimSigma$ & $\msRecSigmaMean$ & $\msRecSigmaMedian$ & $\msRecSigmaSd$ & $[\msRecSigmaLow, \msRecSigmaHigh]$ & no \\
+    $\alpha$ & \msExtInclAlpha \\
+    $\gamma$ & \msExtInclGamma \\
+    $\sigma$ & \msExtInclSigma \\
     \bottomrule
-  \end{tabular}
-
-  \vspace{0.3em}
-  {\scriptsize\msmuted{equal-tailed: posterior quantiles 0.05 and 0.95, 4 chains pooled}}
-
-  \vspace{0.3em}
-  \begin{columns}[T]
-    \begin{column}{0.47\textwidth}
-      \footnotesize
-      \textcolor{ourorange}{\textbf{Settings}}\\[0.2em]
-      shared model, team priors unchanged\\
-      NUTS, 4 chains $\times$ 1000 draws, 1000 tuning\\
-      \texttt{target\_accept} $= 0.95$, MCMC seed 2042\\
-      about \msRecRuntime{}\,s per fit
-    \end{column}
-    \begin{column}{0.47\textwidth}
-      \footnotesize
-      \textcolor{ourorange}{\textbf{Diagnostics}} {\scriptsize ($\alpha, \gamma, \sigma$ and all per-planet variables)}\\[0.2em]
-      \msRecDivergences{} divergences;\ max $\hat{R} = \msRecRhatMax$\\
-      min ESS bulk / tail: \msRecEssBulkMin{} / \msRecEssTailMin\\
-      max tree depth \msRecTreeDepthMax{} (limit 10);\ min BFMI \msRecBfmiMin
-    \end{column}
-  \end{columns}
-
-  \vspace{0.4em}
-  {\scriptsize
-  Least-squares fit to this dataset's true values: $\alpha = \msSimRealisedAlpha$, $\gamma = \msSimRealisedGamma$,
-  realised scatter \msSimRealisedSigma; the posteriors lie near these.\\
-  One fit neither shows nor rules out bias; the campaign (slide 5, M4--M6) uses 30 datasets per scenario.}
-\end{frame}
-% ---------------------------------------------------------------------------------------
-% M4: how often the 90 % credible intervals contain the truth, acceptable vs all completed fits
-\begin{frame}{M4 · Campaign: interval inclusion (Mariasole)}
-  \centering
-  \includegraphics[width=\textwidth, height=0.5\textheight, keepaspectratio]{\msfigdir recovery_campaign_inclusion}
+  \end{tabular}}
 
   \vspace{0.2em}
-  {\footnotesize
-  Equal-tailed 90\,\% \emph{credible} intervals for $\alpha, \gamma, \sigma$ (not predictive intervals for masses).
-  Acceptable fits: $n = \msCampAccHalf / \msCampAccRef / \msCampAccDouble$; all completed: $n = 30$ each; showing both
-  checks the sensitivity to diagnostic filtering. With ${\sim}30$ datasets an inclusion rate has a standard error of
-  about \msCampSeInclusion{} percentage points.\\[0.2em]
-  \msmuted{Fixed-parameter recovery at one setting: 90\,\% inclusion is not guaranteed here;
-  simulation-based calibration (parameters drawn from the prior) would test the average.}}
+  {\scriptsize
+  Bars: 95\,\% Wilson intervals. $\gamma$ at $\times 1$: \msExtInclGammaRef{} $\approx \msExtInclGammaRefPct\,\%$, Wilson
+  \msExtWilsonGammaRef, excludes 90\,\%; the other eight contain it.\\
+  \msmuted{Equal-tailed 90\,\% credible intervals; one fixed parameter setting, so 90\,\% is not guaranteed.}}
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
-% M5: precision: interval width and RMSE grow with the measurement uncertainty
-\begin{frame}{M5 · Campaign: precision and measurement uncertainty (Mariasole)}
+% M5: final campaign, precision: interval width and RMSE grow with the measurement uncertainty
+\begin{frame}{M5 · Final campaign: precision and measurement uncertainty (Mariasole)}
   \centering
-  \includegraphics[width=\textwidth, height=0.52\textheight, keepaspectratio]{\msfigdir recovery_campaign_widths}
+  \includegraphics{\msfigdir recovery_campaign_300_widths_talk}\\[-0.2em]
+  {\scriptsize\msmuted{bars: $\pm 1.96$ SE across datasets (mostly within the markers); $n$ as in M4}}
 
   \vspace{0.2em}
   {\footnotesize
@@ -169,54 +137,98 @@
     \toprule
     acceptable fits, $\times 0.5$ / $\times 1$ / $\times 2$ & $\alpha$ & $\gamma$ & $\sigma$ \\
     \midrule
-    RMSE of the posterior mean & \msCampRmseAlpha & \msCampRmseGamma & \msCampRmseSigma \\
-    mean 90\,\% interval width & \msCampWidthAlpha & \msCampWidthGamma & \msCampWidthSigma \\
+    RMSE of the posterior mean & \msExtRmseAlpha & \msExtRmseGamma & \msExtRmseSigma \\
+    mean 90\,\% interval width & \msExtWidthAlpha & \msExtWidthGamma & \msExtWidthSigma \\
     \bottomrule
   \end{tabular}}
 
   \vspace{0.2em}
-  {\scriptsize\msmuted{Paired: for each dataset, all three scenarios share the true planets and the standardised noise.}}
+  {\scriptsize\msmuted{Paired: per dataset, the scenarios share the true planets and the standardised noise.}}
 \end{frame}
 
 % ---------------------------------------------------------------------------------------
-% M6: the four fits that miss a team criterion: kept, reported, and their influence
-\begin{frame}{M6 · Campaign: diagnostics and the four flagged fits (Mariasole)}
+% M6: counts, the initialisation fix, the 35 flagged fits, and the acceptable/all comparison
+\begin{frame}{M6 · Final campaign: fits, flags and filtering (Mariasole)}
   \begin{columns}[T]
-    \begin{column}{0.56\textwidth}
+    \begin{column}{0.52\textwidth}
       \footnotesize
-      \begin{tabular}{@{}lll@{}}
+      \begin{tabular}{@{}lccc@{}}
         \toprule
-        fit & failed criterion & value \\
+        & $\times 0.5$ & $\times 1$ & $\times 2$ \\
         \midrule
-        half, $j = 8$       & $\hat{R} < 1.01$ & $1.015$ ($z_4$; $\gamma$: $1.014$) \\
-        half, $j = 27$      & $\hat{R} < 1.01$ & $1.013$ ($z_{17}$) \\
-        reference, $j = 8$  & $\hat{R} < 1.01$ & $1.01005$ ($\ln M_{34}$) \\
-        double, $j = 15$    & 0 divergences    & 1 divergence \\
+        datasets (one final fit each) & 300 & 300 & 300 \\
+        completed & \msExtCompHalf & \msExtCompRef & \msExtCompDouble \\
+        flagged (team criteria) & \msExtFlagHalf & \msExtFlagRef & \msExtFlagDouble \\
+        acceptable & \msExtAccHalf & \msExtAccRef & \msExtAccDouble \\
+        execution attempts & 300 & 300 & 310 \\
         \bottomrule
       \end{tabular}
 
-      \vspace{0.6em}
-      Three fits exceed the R-hat threshold (tested unrounded: $1.01005 > 1.01$); one has a
-      divergence. Their other primary criteria are met (every ESS $> 600$). The flags were not
-      resolved; sampling problems in these fits are not ruled out.
-
-      \vspace{0.6em}
-      \textcolor{ourorange}{\textbf{Settings}}\\[0.2em]
-      data seed $1000 + j$, MCMC seed $2000 + j$; 4 chains $\times$ 1000 draws after 1000 tuning
-      steps, \texttt{target\_accept} $= 0.95$; about \msCampMinutes{} min in total
+      \vspace{0.5em}
+      {\scriptsize
+      Flags: $\times 0.5$: 20 $\hat{R} \ge 1.01$ (max \msExtRhatMax), 2 ESS $< 400$; $\times 1$: 3 $\hat{R}$,
+      1 divergence; $\times 2$: 8 single divergences, 1 tail ESS $< 400$. Unresolved, kept.\\[0.3em]
+      \textbf{Initialisation fix:} \msExtFailed{} $\times 2$ datasets have one $R^{\mathrm{obs}} \le 0$
+      ($\msExtRobsRange\,\Rearth$): true radii are positive, but a Gaussian measurement with doubled error
+      can fall below zero. Their first attempts could not start ($\ln R^{\mathrm{obs}}$ as starting value);
+      after Theo's fix (\msExtFixCommit) each was fitted once more, same seeds.}
     \end{column}
-    \begin{column}{0.40\textwidth}
+    \begin{column}{0.44\textwidth}
       \footnotesize
-      \textcolor{ourorange}{\textbf{Handling}}\\[0.2em]
-      all \msCampFits{} first attempts kept;\\ none re-run or reclassified.\\
-      Main numbers: the \msCampAcceptable{} acceptable fits ($n = \msCampAccHalf / \msCampAccRef / \msCampAccDouble$);\\
-      all \msCampCompleted{} completed fits ($n = 30$ each) shown alongside.
+      \textcolor{ourorange}{\textbf{No dataset missing}}\\[0.1em]
+      All \msExtFits{} datasets have a completed fit; the \msExtFailed{} failed first attempts stay in the
+      attempt history (\msExtAttempts{} attempts in total).
 
-      \vspace{0.6em}
-      \textcolor{ourorange}{\textbf{Sensitivity to the filtering}}\\[0.2em]
-      Filtering can change aggregate results; comparing both sets checks this. Here mean errors
-      differ by at most \msCampMaxDiffAllAcc{}, widths by at most 0.005; inclusion counts: M4.
+      \vspace{0.5em}
+      \textcolor{ourorange}{\textbf{Acceptable vs all completed}}\\[0.1em]
+      Largest difference: mean error \msExtMaxDiffErr, width \msExtMaxDiffWidth, inclusion \msExtMaxDiffIncl{}:
+      the filtering does not drive the results.
+
+      \vspace{0.5em}
+      \textcolor{ourorange}{\textbf{Settings}}\\[0.1em]
+      seeds $1000 + j$ / $2000 + j$, 4 chains $\times$ 1000 draws after 1000 tuning, \texttt{target\_accept} $= 0.95$;
+      starting points of all other fits unchanged by the fix
     \end{column}
   \end{columns}
 \end{frame}
+
+% ---------------------------------------------------------------------------------------
+% M7: the offsets in numbers, and possible causes as untested hypotheses
+\begin{frame}{M7 · Final campaign: offsets and untested hypotheses (Mariasole)}
+  \centering
+  \footnotesize
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    acceptable fits, $\times 0.5$ / $\times 1$ / $\times 2$ & mean error & SE & error / SE \\
+    \midrule
+    $\alpha$ & $\msExtErrAlpha$ & $\msExtSeAlpha$ & $\msExtZAlpha$ \\
+    $\gamma$ & $\msExtErrGamma$ & $\msExtSeGamma$ & $\msExtZGamma$ \\
+    $\sigma$ & $\msExtErrSigma$ & $\msExtSeSigma$ & $\msExtZSigma$ \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.1em}
+  {\scriptsize\msmuted{all completed fits: $\alpha$ $\msExtErrAlphaComp$, $\gamma$ $\msExtErrGammaComp$,
+  $\sigma$ $\msExtErrSigmaComp$}}
+
+  \vspace{0.4em}
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \footnotesize
+      \textcolor{ourorange}{\textbf{What we see}}\\[0.1em]
+      $\alpha$ below, $\gamma$ above the truth by \msExtZRange{} SE, growing with the noise;
+      small next to the spread (\msExtOffsetRmse{} of the RMSE). $\sigma$: no clear offset.
+      The two estimates are strongly anticorrelated across datasets ($r = \msExtCorr$),
+      so the offsets are not independent findings.
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \footnotesize
+      \textcolor{ourorange}{\textbf{Possible causes: hypotheses, not tested}}\\[0.1em]
+      prior means $\alpha$: 0.5, $\gamma$: 1.5 lie below / above the truth (pull grows when data are weaker);\\
+      latent-radius prior $\mathcal{N}(\ln 2, 0.5)$ vs log-uniform radii (M2).\\
+      A test would refit with recentred or wider priors: not done.
+    \end{column}
+  \end{columns}
+\end{frame}
+
 % ==== END Mariasole backup ===================================================================

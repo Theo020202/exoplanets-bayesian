@@ -155,40 +155,42 @@ reference lines dark grey.
 ## Parameter recovery
 
 The model with scatter is fitted to synthetic datasets with known α, γ, σ to check
-that it recovers the generating values. Same sampler settings and convergence criteria
-as above.
+that it recovers the generating values: 3 measurement-uncertainty scenarios (×0.5, ×1, ×2)
+× 300 paired datasets of 42 planets, same sampler settings and convergence criteria as above.
+The saved result set is `results/recovery_final/` (900 completed fits, one per dataset;
+records, `manifest.csv`, summary tables, provenance); the traces are in
+`results/traces/recovery_final/` (not committed).
 
 ```text
-python scripts/08_parameter_recovery.py   # single initial trial, seed 42 (about 10 s)
-python scripts/10_recovery_campaign.py    # repeated campaign: 3 error scales x 30 datasets (about 18 min)
+# 1. verify the saved records and rebuild the summary tables from them (no fitting, seconds)
+python scripts/10_recovery_campaign.py
+# 2. fresh inference in a new folder (never into results/recovery_final/)
+python scripts/10_recovery_campaign.py --out results/recovery_rerun --replicates 1   # pilot, 3 fits
+python scripts/10_recovery_campaign.py --out results/recovery_rerun --jobs 2         # all 900 fits, about 1 h
 ```
 
-The initial trial writes `results/recovery_initial_summary.csv`,
-`results/recovery_initial_run.json` and `results/figures/recovery_initial_posteriors.pdf`.
-The campaign writes `results/recovery_campaign/` (configuration, one record per fit,
-detailed and summary tables, run record; resumable) and traces under
-`results/traces/recovery_campaign/` (not committed). Design, diagnostics, results and
+Step 1 checks every record against its SHA-256 in `manifest.csv` and against the design, then
+rewrites the tables in `results/recovery_final/`. Step 2 runs new MCMC fits with the current
+code (resumable; traces in `results/traces/recovery_rerun/`); it is not needed to use or check
+the saved results and need not reproduce them bit for bit. Design, diagnostics, results and
 limits are in [data/README.md](data/README.md#parameter-recovery-experiments).
 
 ## Presentation figures and slides (Mariasole)
 
-Slide and backup figures of the observed sample, the synthetic reference dataset, the
-initial recovery trial and the recovery campaign (no fitting, a few seconds):
+The six figures on Mariasole's slides, made from saved files only (no fitting, a few seconds):
 
 ```text
-python scripts/09_presentation_figures.py
-python scripts/09_presentation_figures.py --only campaign   # campaign figures only
+python scripts/09_presentation_figures.py --only talk    # slides 1 and 4
+python scripts/09_presentation_figures.py --only final   # slide 5 and backups M4, M5
 ```
 
-Inputs: `data/processed/planet_sample.csv`, `data/simulated/`, the saved trace
-`results/traces/recovery_initial.nc` with `results/recovery_initial_summary.csv`, and the
-campaign summaries `results/recovery_campaign/summary_*.csv`. The initial trace is not
-committed; recreate it with `python scripts/08_parameter_recovery.py`. The campaign figures
-need only the summaries. Writes `results/figures/mass_radius_observed_slide.pdf`,
-`synthetic_reference_data.pdf`, `recovery_initial_posteriors_slide.pdf` and
-`recovery_campaign_errors.pdf`, `recovery_campaign_inclusion.pdf` and
-`recovery_campaign_widths.pdf`. Mariasole's slide sources, and how they are copied into the
-Overleaf presentation, are in [presentation/README.md](presentation/README.md).
+`--only talk` reads `data/processed/planet_sample.csv` and the stored synthetic reference
+dataset in `data/simulated/`, and writes `results/figures/mass_radius_observed_talk.pdf`,
+`synthetic_truth_talk.pdf` and `synthetic_observations_talk.pdf`. `--only final` reads only
+`results/recovery_final/summary_acceptable.csv` and `summary_completed.csv` (no traces) and
+writes `recovery_campaign_300_errors_talk.pdf`, `recovery_campaign_300_inclusion_talk.pdf` and
+`recovery_campaign_300_widths_talk.pdf`. Mariasole's slide sources, and how they are copied into
+the Overleaf presentation, are in [presentation/README.md](presentation/README.md).
 
 ## Repository structure
 
@@ -314,8 +316,12 @@ git push                      # share your changes
 
 The modelling sample is `data/processed/planet_sample.csv`: 42 planets selected from
 Table 2 of Wolfgang, Rogers & Ford (2016), extracted from the paper's original arXiv v2
-source (arXiv:1504.07557v2). The CDS/VizieR files (J/ApJ/825/19) have not yet been
-downloaded or compared. Every source row's selection decision is in
+source (arXiv:1504.07557v2). In his pull-request review, Theo reported comparing this
+sample with the CDS/VizieR catalogue J/ApJ/825/19 (`ReadMe`, `table2.dat`, `refs.dat`):
+the same 42 planets, with identical observed masses, radii and uncertainties. That
+comparison is separate from the reference reader corrected afterwards (`read_refs`,
+`resolve_refs`), which is tested on artificial files only; running it on the real CDS
+`refs.dat` is not yet verified. Every source row's selection decision is in
 `data/processed/selection_audit.csv`. Load the sample with
 `data.load_sample()`.
 

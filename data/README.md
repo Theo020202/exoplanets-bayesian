@@ -359,8 +359,12 @@ Properties of this first experiment:
   construction, but there is **no cut on observed radius**: noisy `r_obs` may fall outside
   1–4 R⊕ (1 planet in the reference dataset). The real sample was selected on observed radius,
   so this is a deliberate simplification. `r_obs` is not forced to be positive either: none of
-  the reference or campaign datasets has `r_obs` ≤ 0, but the smallest value in the
-  2× error scenario is 0.018 R⊕, so a model should not take the logarithm of `r_obs`.
+  the reference or original 30-replicate campaign datasets has `r_obs` ≤ 0 (smallest value in the
+  2× error scenario: 0.018 R⊕), but 10 of the 300 datasets of the 2× error scenario in the
+  [final recovery campaign](#final-recovery-campaign-300-datasets-per-scenario) contain one planet with `r_obs` ≤ 0. A model should not take the
+  logarithm of `r_obs`: the shared model first used log(`r_obs`) as the starting value of the latent
+  radii, so those fits could not start; since commit 43a019e such planets start at the prior centre
+  and all ten datasets were fitted.
 - The resampled pairs reproduce the empirical distribution of absolute uncertainties in the
   real sample. They do not reproduce every selection effect or every correlation of the real
   data, e.g. between the uncertainties and the true mass or radius.
@@ -408,11 +412,11 @@ source (`processed/planet_sample.csv`) are unaffected and are checked exactly.
 
 ## Parameter-recovery experiments
 
-**Status: initial trial and repeated campaign run on 2026-12-07.** The shared model
-(`models.fit_model`, merged into `main` with PR #2) is connected to the generator. One initial fit
-on the stored reference dataset ([Initial trial](#initial-trial)) and a repeated campaign of 90
-fits ([Repeated campaign](#repeated-campaign)) were run, kept separate. The campaign's size and the
-treatment of diagnostically flagged fits are **provisional**: not yet confirmed by the group.
+**Status.** The current result is the [final recovery campaign](#final-recovery-campaign-300-datasets-per-scenario): 3 uncertainty
+scenarios × 300 paired datasets, one completed fit per dataset, in `results/recovery_final/`
+(`python scripts/10_recovery_campaign.py`). It supersedes two [earlier experiments](#earlier-experiments-superseded-files-removed),
+whose output files were removed on 2026-12-08. The campaign size and the treatment of diagnostically flagged fits are
+**provisional**: not yet confirmed by the group.
 
 The experiments test whether the model recovers α, γ and σ from data generated with known
 values. They are controlled: the current generative choices are kept unchanged (log-uniform true
@@ -421,185 +425,178 @@ uncertainties resampled from the real sample, no cut on observed radius, no clip
 `m_obs`). They do **not** reproduce the full selection process of the real sample (see
 [Synthetic data](#synthetic-data)).
 
-### Initial trial
+### Earlier experiments (superseded, files removed)
 
-The existing reference dataset in `simulated/`: N = 42, α = ln 3, γ = 1.3, σ = 0.3, data seed
-42, both error scales 1; proposed MCMC seed 2042. It checks model integration, sampling
-diagnostics and execution time. On its own it does **not** establish reliable recovery.
+Two experiments preceded the final campaign. Their output files and the initial-trial script were
+removed from the working tree on 2026-12-08 because the final campaign supersedes them; they remain
+in the Git history (commit `aae131f`). Paths of the first campaign's records are kept only as
+provenance in `results/recovery_final/manifest.csv` (`historical_record`).
 
-This particular draw has low realised scatter: the true ln-mass residuals
-ln M_true − α − γ ln R_true have standard deviation 0.22, not 0.3 (a draw this low or lower has
-probability below 1 % for 42 planets). A posterior for σ centred below 0.3 is therefore expected
-from this dataset and is not by itself evidence of model bias. The seed is kept as fixed in
-advance; recovery is judged over the campaign, not this one dataset.
+- **Initial trial** (2026-12-07, former `scripts/08_parameter_recovery.py`): one fit of the stored
+  seed-42 reference dataset (MCMC seed 2042, team settings). It showed that the shared model runs on
+  the synthetic observations and samples cleanly (0 divergences, largest R̂ 1.005, smallest bulk ESS
+  1473). α and γ lay inside their 90 % intervals; σ just outside (upper end 0.298), consistent with
+  the low realised scatter of that dataset (0.22, see S10). One fit cannot assess bias or interval
+  inclusion. Former outputs: `results/recovery_initial_summary.csv`, `results/recovery_initial_run.json`,
+  `results/figures/recovery_initial_posteriors.pdf`, `recovery_initial_posteriors_slide.pdf`, and the
+  trace `results/traces/recovery_initial.nc` (never committed).
+- **First campaign** (2026-12-07, an earlier version of `scripts/10_recovery_campaign.py`): the
+  design below with 30 datasets per scenario (90 fits; 86 acceptable). Its 90 records are
+  byte-identical to replicates 1–30 of the final set (`source` = `original_30` in `manifest.csv`),
+  so its summaries can be recomputed from `results/recovery_final/fits/` (checked on 2026-12-08:
+  largest difference 5·10⁻⁷, from rounding in the CSVs). With 30 datasets all mean errors lay within
+  2 SE of zero (largest 1.9) and every Wilson interval contained 0.90; the final campaign, about three
+  times more precise, replaces its statements "no clearly detected bias" and "every Wilson interval
+  contains 0.90". Former outputs: `results/recovery_campaign/` and
+  `results/figures/recovery_campaign_{errors,inclusion,widths}.pdf`.
 
-#### Running the initial trial
-
-```bash
-python scripts/08_parameter_recovery.py
-```
-
-About 10 s in total (fit 6 s) on the machine below. The script loads the observations, the
-truth and the configuration separately and stops if the stored files do not match the SHA-256
-values in `synthetic_config.json`. Only `m_obs`, `m_err`, `r_obs` and `r_err` reach the model
-(`validation.model_input`). The true α, γ, σ are read from the configuration, and the truth file
-is used only after the fit.
-
-| setting | value |
-|---|---|
-| model | `models.fit_model`, model with intrinsic scatter, team priors unchanged (`models.PRIORS`) |
-| model version | commit `fecfcab` (`main` after PR #10); `models.py` not modified locally |
-| sampler | NUTS (PyMC 5.26.1), 4 chains × 1000 draws after 1000 tuning steps, `target_accept` = 0.95 (`models.TARGET_ACCEPT`, the team's current value) |
-| seeds | data seed 42 (stored dataset), MCMC seed 2042 (fixed in this plan) |
-| interval | equal-tailed 90 %: posterior quantiles 0.05 and 0.95, all chains pooled. The team's model checks (`scripts/05`) report 90 % HDIs instead |
-| convergence criteria | the team's, from `diagnostics.py`: no divergences, R̂ < 1.01, bulk and tail ESS > 400, for α, γ, σ **and** all latent per-planet variables. Tree depth and BFMI are reported, not used as pass/fail criteria |
-| environment | macOS 26.7.3 arm64, Python 3.12.16, NumPy 2.5.4, pandas 3.1.0, ArviZ 0.23.4 |
-
-No departure from the team settings, and no retry: the first run passed every criterion.
-Running the script again with the same settings gave an identical summary table.
-
-Outputs:
-
-| path | content |
-|---|---|
-| `results/recovery_initial_summary.csv` | one row per parameter: true value, posterior mean, median and sd, `q05`, `q95`, interval width, `contains_true`, median − true, R̂, bulk and tail ESS |
-| `results/recovery_initial_run.json` | run record: SHA-256 of the three synthetic files and of the uncertainty source, data and MCMC seeds, true and realised parameters, true-radius distribution, priors, git commit and `models.py` hash and local-modification flag, sampler settings, criteria and diagnostics, run time, software versions |
-| `results/figures/recovery_initial_posteriors.pdf` | posterior histograms of α, γ, σ with the 90 % interval shaded and the true value dashed |
-| `results/traces/recovery_initial.nc` | full posterior (ArviZ netCDF); ignored by Git, regenerate with the command above |
-
-#### Result of the initial trial
-
-Diagnostics: 0 divergences; largest R̂ 1.005 (over all variables); smallest bulk ESS 1473
-(σ) and tail ESS 1988; maximum tree depth 6 (limit 10, no draw at the limit); minimum BFMI
-0.78. All team criteria are met, so the posterior can be interpreted.
-
-| parameter | true | mean | median | sd | 90 % interval | width | contains true |
-|---|---|---|---|---|---|---|---|
-| α | 1.099 (ln 3) | 1.187 | 1.190 | 0.135 | [0.963, 1.403] | 0.439 | yes |
-| γ | 1.300 | 1.153 | 1.151 | 0.137 | [0.931, 1.387] | 0.457 | yes |
-| σ | 0.300 | 0.211 | 0.207 | 0.050 | [0.137, 0.298] | 0.161 | **no** (just above the upper end) |
-
-Findings:
-
-- The shared model runs on the synthetic observations without any change and samples cleanly.
-- α and γ: the true values lie inside the 90 % intervals, 0.7 and 1.1 posterior sd from the
-  medians. With 42 planets each is constrained to about ±0.14 (posterior sd).
-- σ: the true 0.3 lies just outside the interval (upper end 0.298). This was anticipated
-  above. The scatter actually drawn in this dataset is 0.221, and the posterior median (0.207)
-  is close to it. A least-squares line through the true (ln R, ln M) of the 42 planets gives
-  α = 1.213, γ = 1.132. The posterior medians lie close to these realised values, not the
-  generating ones, which is consistent with sampling variation of this particular draw rather
-  than with model bias.
-- One fit cannot show whether the 90 % intervals cover the truth 90 % of the time; that needs
-  the campaign.
-
-The repeated campaign below looks at bias, precision and interval inclusion across datasets; this
-single fit is kept as an example and is not part of the campaign's 90 fits.
-
-### Repeated campaign
+### Final recovery campaign (300 datasets per scenario)
 
 ```bash
-python scripts/10_recovery_campaign.py                  # all 90 fits, about 18 minutes; resumable
-python scripts/10_recovery_campaign.py --replicates 1   # pilot: replicate j = 1 of each scenario
+python scripts/10_recovery_campaign.py      # verify results/recovery_final/ and rewrite its tables (no fitting, seconds)
+python scripts/09_presentation_figures.py --only final   # its three figures, from the saved summaries
+python scripts/10_recovery_campaign.py --out results/recovery_rerun --replicates 1   # pilot of a fresh run
+python scripts/10_recovery_campaign.py --out results/recovery_rerun --jobs 2         # fresh run, 900 fits, about 1 h
 ```
 
-| scenario | `m_err_scale` | `r_err_scale` | replicates | data seed | MCMC seed |
+**Status: exploratory size.** 300 datasets per scenario were chosen on 2026-12-08, **after** the
+30-replicate campaign had been run and examined, to reduce the Monte Carlo (finite-replicate)
+uncertainty. This is not a pre-specified design and is not documented as group-approved.
+
+**Design.** j = 1, …, 300 indexes one synthetic dataset, generated in memory (no dataset is saved)
+with the shared generator; the same j is used in all three scenarios. Data seed 1000 + j
+and MCMC seed 2000 + j; N = 42, α = ln 3, γ = 1.3, σ = 0.3, log-uniform true radii in 1–4 R⊕,
+resampled uncertainty pairs; scale factors 0.5, 1, 2 applied to reported and drawn errors; scenarios
+paired (same true planets, uncertainty-pair sources and standardised noise draws; checked for all
+300 replicates, largest difference of the standardised residuals 2.4·10⁻¹⁴): **300 independent
+datasets per scenario**, not 900. Shared model with team priors, 4 chains × 1000 draws after 1000
+tuning steps, `target_accept` = 0.95; only `m_obs`, `m_err`, `r_obs`, `r_err` reach the model.
+Estimators, interval, diagnostic criteria and summary methods are those fixed before the first
+campaign's first fit (stored in `results/recovery_final/config.json`, `design`).
+
+**Provenance (consolidated, not refitted).** The result set was assembled on 2026-12-08 from three
+executions of this design; `config.json` (`provenance`) keeps their commands, commits, source
+hashes, software versions and run times, and `manifest.csv` links every record to its execution:
+
+| execution | replicates | fits in the final set | `models.py` | run at commit |
+|---|---|---|---|---|
+| first campaign | 1–30 | 90 | before the fix | `fecfcab` (sources then uncommitted) |
+| extension | 31–300 | 800 (+ 10 that failed to start) | before the fix | `aae131f` |
+| initialisation follow-up | the 10 failed datasets | 10 | after the fix (`43a019e`) | `2fbde1d` |
+
+Each record is a byte copy of the record written when the fit ran, with its original fingerprint
+(which includes the `models.py` hash of that time); records are not relabelled as produced by the
+current code. **Initialisation fix:** ten 2× datasets (double j = 94, 99, 108, 126, 177, 185, 210,
+214, 220, 273) each contain one planet with a measured radius ≤ 0 (−0.68 to −0.006 R⊕; the true
+radius is positive, but a Gaussian measurement with doubled error can fall below zero). Their first
+attempts stopped before sampling because the latent ln R started at log(`r_obs`). Theo's commit
+`43a019e` starts such planets at the prior centre (ln 2) and leaves every other starting value, the
+likelihood, priors and parameterisation unchanged; for all 890 other datasets the starting point
+was verified to be identical before and after the fix, so those fits were kept. Each of the ten
+datasets was then fitted **once** more with its original seeds and settings (no further retries);
+all ten completed, nine pass the diagnostics. `config.json` (`attempt_history`) lists the ten
+failed first attempts and the selected follow-up: **910 execution attempts for 900 datasets**. A
+fresh run of script 10 uses the current code throughout and is not promised to reproduce the
+consolidated fits bit for bit.
+
+| scenario | datasets | completed | acceptable | flagged | execution attempts |
 |---|---|---|---|---|---|
-| half errors | 0.5 | 0.5 | 30 | 1000 + j | 2000 + j |
-| reference errors | 1 | 1 | 30 | 1000 + j | 2000 + j |
-| double errors | 2 | 2 | 30 | 1000 + j | 2000 + j |
+| ×0.5 | 300 | 300 | 278 | 22 | 300 |
+| ×1 | 300 | 300 | 296 | 4 | 300 |
+| ×2 | 300 | 300 | 291 | 9 | 310 |
 
-**Design.** j = 1, …, 30 indexes one synthetic dataset; the same j is used in all three scenarios.
-Each dataset has N = 42 planets, α = ln 3, γ = 1.3, σ = 0.3 and true radii log-uniform in 1–4 R⊕,
-and is generated in memory from its seed with the shared generator (no dataset is saved). The
-scale factors multiply the reported `m_err`/`r_err` **and** the standard deviations of the noise
-actually drawn. The scenarios are paired: for each j the true planets, the uncertainty-pair
-sources and the standardised noise draws are identical across scenarios (largest difference of
-the standardised residuals 2.3·10⁻¹⁴, checked before the run for all 30 replicates and kept under
-test). So there are **30 independent datasets per scenario**, each seen at three noise levels,
-not 90 independent datasets within one condition.
+*Flagged* = completed but failing at least one primary criterion (values compared unrounded; list in
+`flagged_fits.csv`), unresolved and kept, never reclassified: ×0.5: 20 with largest R̂ ≥ 1.01 (up
+to 1.0165) and 2 with smallest bulk ESS below 400; ×1: 3 with R̂ ≥ 1.01 and 1 with one divergence;
+×2: 8 with one divergence each and 1 (a refitted dataset) with tail ESS 243 < 400. Secondary
+criteria: 8 draws reached the maximum tree depth (7 in half j = 142, 1 in reference j = 264, both
+otherwise acceptable); the smallest BFMI is 0.69. Every dataset has a completed fit, so no dataset is
+missing from the summaries; the remaining difference between the two sets of summaries is the
+diagnostic filtering of the 35 flagged fits.
 
-**Fit.** Shared model with intrinsic scatter (`models.fit_model`), team priors unchanged; only
-`m_obs`, `m_err`, `r_obs`, `r_err` are passed (`validation.model_input`); truth is used only for
-the comparison. NUTS, 4 chains × 1000 draws after 1000 tuning steps, `target_accept` = 0.95, as in
-the initial trial; one fit at a time. The prior on the latent radii, ln R ~ Normal(ln 2, 0.5),
-differs mildly from the generator's log-uniform radii (see [Synthetic data](#synthetic-data)).
+**Results.** Error = posterior mean − true value. Monte Carlo uncertainty: SE = sd/√n for the mean
+error and the mean width, delta method for the RMSE, 95 % Wilson interval for inclusion. Main
+columns: diagnostically acceptable fits; last three columns: all completed fits.
 
-**Fixed before the first fit** (stored in `campaign_config.json`): point estimator = posterior
-mean (the median is recorded too); interval = equal-tailed 90 % (posterior quantiles 0.05 and 0.95,
-chains pooled); primary diagnostic criteria = the team's (`diagnostics.py`): no divergences,
-R̂ < 1.01, bulk and tail ESS > 400 for α, γ, σ and all latent per-planet variables; tree depth at
-the limit and BFMI < 0.3 recorded as secondary flags; summary methods as below; retry policy:
-none, every first attempt is kept.
+| parameter | scenario | n | mean error ± SE | error / SE | RMSE ± SE | mean 90 % width | inclusion k/n (95 % Wilson) | all completed: n | mean error ± SE | inclusion k/n (95 % Wilson) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| α | ×0.5 | 278 | −0.028 ± 0.008 | −3.5 | 0.138 ± 0.006 | 0.422 | 242/278 = 0.871 (0.826–0.905) | 300 | −0.030 ± 0.008 | 261/300 = 0.870 (0.827–0.903) |
+| α | ×1 | 296 | −0.049 ± 0.010 | −4.8 | 0.185 ± 0.008 | 0.553 | 257/296 = 0.868 (0.825–0.902) | 300 | −0.051 ± 0.010 | 261/300 = 0.870 (0.827–0.903) |
+| α | ×2 | 291 | −0.088 ± 0.014 | −6.2 | 0.257 ± 0.010 | 0.784 | 260/291 = 0.893 (0.853–0.924) | 300 | −0.089 ± 0.014 | 268/300 = 0.893 (0.853–0.923) |
+| γ | ×0.5 | 278 | +0.027 ± 0.009 | +3.1 | 0.147 ± 0.006 | 0.486 | 249/278 = 0.896 (0.854–0.926) | 300 | +0.031 ± 0.008 | 269/300 = 0.897 (0.857–0.926) |
+| γ | ×1 | 296 | +0.045 ± 0.011 | +4.2 | 0.188 ± 0.008 | 0.603 | 254/296 = 0.858 (0.814–0.893) | 300 | +0.046 ± 0.011 | 258/300 = 0.860 (0.816–0.895) |
+| γ | ×2 | 291 | +0.074 ± 0.014 | +5.3 | 0.250 ± 0.010 | 0.814 | 257/291 = 0.883 (0.841–0.915) | 300 | +0.074 ± 0.014 | 265/300 = 0.883 (0.842–0.915) |
+| σ | ×0.5 | 278 | +0.005 ± 0.003 | +1.6 | 0.047 ± 0.002 | 0.159 | 254/278 = 0.914 (0.875–0.941) | 300 | +0.006 ± 0.003 | 274/300 = 0.913 (0.876–0.940) |
+| σ | ×1 | 296 | +0.007 ± 0.004 | +1.8 | 0.063 ± 0.003 | 0.212 | 270/296 = 0.912 (0.874–0.939) | 300 | +0.007 ± 0.004 | 274/300 = 0.913 (0.876–0.940) |
+| σ | ×2 | 291 | −0.000 ± 0.005 | −0.0 | 0.093 ± 0.003 | 0.326 | 265/291 = 0.911 (0.872–0.938) | 300 | −0.003 ± 0.005 | 274/300 = 0.913 (0.876–0.940) |
 
-**Execution (2026-12-07).** All 90 fits completed (no numerical failure); about 18 minutes of
-sampling in total (1061 s; 9–15 s per fit on average, depending on the scenario). 30 fits completed
-per scenario; 86 meet all primary criteria (half 28, reference 29, double 29). The other 4 fail one
-criterion each and are kept and reported: three exceed the R̂ threshold and one has one divergence.
-R̂ is compared unrounded with `r_hat < 1.01` (`diagnostics.check_convergence`).
+**Reading.**
 
-| fit | failed criterion | value | other diagnostics |
-|---|---|---|---|
-| half, j = 8 | R̂ < 1.01 | 1.015 (`z[4]`; γ: 1.014) | 0 divergences, min ESS 622 |
-| half, j = 27 | R̂ < 1.01 | 1.013 (`z[17]`) | 0 divergences, min ESS 968 |
-| reference, j = 8 | R̂ < 1.01 | 1.01005 (`ln_mass_latent[34]`; 1.0100 when rounded to 4 decimals) | 0 divergences, min ESS 1374 |
-| double, j = 15 | no divergences | 1 divergence | max R̂ 1.005, min ESS 1136 |
+- **α and γ: systematic shifts.** In every scenario the posterior mean of α lies below and that of
+  γ above the generating value, by 3.1–6.2 SE for acceptable fits (3.6–6.4 SE for all completed
+  fits): α −0.028, −0.049, −0.088 and γ +0.027, +0.045, +0.074 for ×0.5, ×1, ×2. The shifts grow
+  with the measurement uncertainty and have opposite signs; across datasets the posterior means of α
+  and γ are strongly anticorrelated (−0.90 to −0.92 per scenario), so the two shifts are not
+  independent observations. This correlation does not establish their cause. They are small
+  relative to the spread of the estimates (|mean error| = 0.19–0.34 of the RMSE) but not compatible
+  with zero.
+- **σ:** mean errors within 2 SE of zero for acceptable fits (largest |error|/SE 1.8); for all
+  completed fits of ×0.5 the ratio is 2.3 (+0.006 ± 0.003).
+- **Inclusion of the 90 % intervals:** α 0.87–0.89, γ 0.86–0.90, σ 0.91. For γ ×1 the Wilson
+  interval excludes 0.90 (0.814–0.893 acceptable, 0.816–0.895 all completed); the other eight
+  contain 0.90, those of α ×0.5 and ×1 only just. With n ≈ 300 the binomial SE is about 2
+  percentage points.
+- **Precision:** interval widths and RMSE grow with the measurement uncertainty. Paired with ×1
+  (`paired_differences.csv`, 300 pairs each), the 90 % interval narrows with ×0.5 by 0.130 ± 0.003
+  (α), 0.116 ± 0.003 (γ), 0.053 ± 0.001 (σ) and widens with ×2 by 0.230 ± 0.004, 0.210 ± 0.004,
+  0.115 ± 0.002; absolute errors behave alike.
+- **Acceptable versus all completed fits:** they differ by at most 0.0032 in mean error, 0.0019 in
+  mean width and 0.0027 in inclusion, so diagnostic filtering does not drive these results.
 
-No draw reached the maximum tree depth and the smallest BFMI was above 0.3 in every fit. The four
-flags were not investigated beyond locating the worst variable; sampling problems in these fits are
-not ruled out. Following the policy fixed before the run, no fit was re-run, replaced or
-reclassified, and the thresholds were not changed. (Whether a flagged fit's intervals contain the
-true values says nothing about its diagnostics; those intervals are in `fits.csv`.)
+**Comparison with the first 30 replicates** (descriptive only: the 300 include the original 30;
+the 30-replicate numbers are recomputable from replicates 1–30 of this set).
+The SEs of the mean errors are about 2.8 times smaller (γ ×1: 0.030 → 0.011). The mean errors of α
+and γ are larger in magnitude in every scenario and lie 3.1–6.2 SE from zero instead of within 2 SE.
+Inclusion of α and γ falls from 0.93–1.00 to 0.86–0.90; mean widths change by at most 0.018
+(acceptable fits) and 0.021 (all completed fits).
 
-**Results.** Main numbers use the diagnostically acceptable subset: the 86 fits that meet all primary
-criteria, n = 28 / 29 / 29 for half / reference / double. The same summaries for all 90 completed
-fits (n = 30 per scenario) are in `summary_completed.csv` and shown next to them in the backup
-figures. Filtering on diagnostics can change aggregate estimates; the side-by-side comparison checks
-this sensitivity. Here the two differ by at most 0.015 in mean error and 0.005 in mean width;
-inclusion counts for both are in the last two columns.
+**Possible causes (hypotheses, not tested).**
 
-| parameter | scenario | n | mean error ± SE | RMSE | mean 90 % width | inclusion k/n (95 % Wilson) | all completed k/30 |
-|---|---|---|---|---|---|---|---|
-| α | ×0.5 | 28 | −0.004 ± 0.024 | 0.124 | 0.425 | 27/28 (0.82–0.99) | 29/30 |
-| α | ×1 | 29 | −0.027 ± 0.030 | 0.159 | 0.561 | 28/29 (0.83–0.99) | 29/30 |
-| α | ×2 | 29 | −0.070 ± 0.038 | 0.211 | 0.776 | 29/29 (0.88–1.00) | 30/30 |
-| γ | ×0.5 | 28 | −0.004 ± 0.023 | 0.119 | 0.486 | 27/28 (0.82–0.99) | 29/30 |
-| γ | ×1 | 29 | +0.017 ± 0.030 | 0.160 | 0.613 | 27/29 (0.78–0.98) | 28/30 |
-| γ | ×2 | 29 | +0.063 ± 0.034 | 0.192 | 0.819 | 29/29 (0.88–1.00) | 30/30 |
-| σ | ×0.5 | 28 | +0.004 ± 0.007 | 0.037 | 0.159 | 28/28 (0.88–1.00) | 30/30 |
-| σ | ×1 | 29 | +0.016 ± 0.010 | 0.057 | 0.220 | 26/29 (0.74–0.96) | 27/30 |
-| σ | ×2 | 29 | +0.003 ± 0.019 | 0.101 | 0.344 | 25/29 (0.69–0.95) | 26/30 |
+- *Prior pull:* the team priors are centred at α = 0.5 and γ = 1.5, below and above the generating
+  values ln 3 ≈ 1.10 and 1.3. A posterior mean is pulled toward the prior mean, more strongly when
+  the data are less informative; this matches the signs and the growth with measurement noise.
+  It could be tested by refitting with recentred or wider priors; this was not done.
+- *Radius-prior mismatch:* the latent-radius prior Normal(ln 2, 0.5) differs from the generator's
+  log-uniform radii (see [Synthetic data](#synthetic-data)); shrinkage of noisy latent radii can
+  affect the slope, more so with larger radius errors. Not tested.
+- The α and γ shifts should not be counted as two independent findings: their estimates are
+  strongly anticorrelated across datasets. The correlation and the opposite signs are compatible
+  with a single cause acting on both, but they do not identify it.
+- Diagnostic filtering is unlikely to be the cause (see the comparison of acceptable and all
+  completed fits).
+- 90 % posterior intervals need not have 90 % frequentist coverage at one fixed parameter value;
+  inclusion below 90 % for α and γ is consistent with the shifts.
 
-Error = posterior mean − true value. Monte Carlo (finite-replicate) uncertainty: SE = sd/√n for
-the mean error and the mean width; delta method for the RMSE (`se_rmse` in the CSVs); binomial SE
-and 95 % Wilson interval for inclusion. Paired comparisons with the reference scenario
-(`paired_differences.csv`, 30 pairs) show the 90 % interval of α narrowing by 0.134 ± 0.007 with
-half errors and widening by 0.217 ± 0.014 with double errors; γ and σ behave alike.
+**Outputs** (`results/recovery_final/`, self-contained): `config.json` (design, estimators,
+criteria, summary methods, totals, `attempt_history`, `provenance`, consolidation method),
+`manifest.csv` (one row per dataset: fit id, scenario, seeds, source execution, historical record
+path, record path and SHA-256, original fingerprint, `models.py` hash, run commit, status,
+acceptability, trace path and SHA-256), `fits/<fit_id>.json` (900 records), `fits.csv` (900 fits ×
+parameter, with `source` and `trace`), `counts.csv`, `flagged_fits.csv`, `summary_completed.csv`,
+`summary_acceptable.csv`, `paired_differences.csv` and `run.json` (one entry per invocation of
+script 10). Traces: `results/traces/recovery_final/<fit_id>.nc`, one per final fit (900, about
+3.2 GB, ignored by Git). `python scripts/10_recovery_campaign.py` checks every record against its
+SHA-256 in `manifest.csv` and its spec against the design before rewriting the tables; it never
+fits into this folder.
 
-**Reading.** All nine mean errors lie within 2 SE of zero (largest |error|/SE = 1.9, α and γ with
-double errors, in opposite directions, consistent with their posterior correlation): **no clearly
-detected bias at this parameter setting**. Precision degrades with the measurement uncertainty, and
-the reported interval widths grow accordingly. Empirical inclusion ranges from 25/29 to 100 %,
-with denominators of 28 or 29 for acceptable fits, and from 26/30 to 30/30 for all completed fits;
-every Wilson interval contains 0.90, so the rates are consistent with 90 % but measured
-imprecisely. The
-realised scatter of the 30 datasets has median 0.285 (range 0.243–0.344); the initial dataset's
-0.22 was unusually low.
-
-**Figures** (script 09, from the saved summaries; no traces needed):
-`python scripts/09_presentation_figures.py --only campaign` writes
-`results/figures/recovery_campaign_errors.pdf` (mean error ± 1.96 SE, acceptable fits),
-`recovery_campaign_inclusion.pdf` and `recovery_campaign_widths.pdf` (acceptable and all completed
-fits side by side). A figure of the individual replicate intervals was considered in the plan but
-not made; the per-fit intervals are in `fits.csv`.
-
-**Outputs** (`results/recovery_campaign/`): `campaign_config.json` (design and pre-specified
-methods), `fits/<fit_id>.json` (one record per attempted fit, written as it completes; a record is
-reused only if its fingerprint of inputs and settings matches), `fits.csv` (one row per fit and
-parameter), `summary_completed.csv`, `summary_acceptable.csv`, `paired_differences.csv` and
-`run.json` (command, git commit, SHA-256 and uncommitted-change flag of each relevant source file,
-input hash, software versions, counts, run time). Traces: `results/traces/recovery_campaign/`
-(ignored by Git; recreated by rerunning script 10 after moving the records away).
+**Figures** (script 09, from `summary_acceptable.csv` and `summary_completed.csv`; no traces
+needed): `python scripts/09_presentation_figures.py --only final` writes
+`results/figures/recovery_campaign_300_errors_talk.pdf` (mean error ± 1.96 SE across datasets, not
+posterior intervals; acceptable fits), `recovery_campaign_300_inclusion_talk.pdf` (k/n with 95 %
+Wilson intervals, nominal 90 % line, acceptable and all completed fits) and
+`recovery_campaign_300_widths_talk.pdf` (mean width ± 1.96 SE, both sets of fits). They are drawn
+at slide size without notes; the slides give the denominators. They regenerate byte-identically in
+the recorded environment (checked with `--out-dir` into a temporary folder).
 
 ### Recorded quantities
 
@@ -614,13 +611,24 @@ Per scenario and parameter (`summary_*.csv`): planned, attempted, completed and 
 n used; mean signed error of the posterior mean with SE; RMSE with SE; mean width with SE; k, k/n,
 binomial SE and Wilson interval. The earlier draft of this plan used the posterior median for the
 error summaries; the campaign uses the posterior mean, as specified before the run, and records the
-median as well. Failed fits would be counted as attempted and never as interval misses; none
-occurred.
+median as well. Failed fits are counted as attempted and never as interval misses; none occurred
+in the first campaign, and in the [final recovery campaign](#final-recovery-campaign-300-datasets-per-scenario) every dataset has a completed fit
+(the ten failed first attempts are kept in its attempt history). The final campaign also records,
+per scenario, datasets, completed, failed, acceptable and flagged fits and execution attempts
+(`counts.csv`), and per fit its source execution and trace path.
 
 ### Interpretation limits
 
 - 30 datasets per scenario give an initial assessment only; inclusion rates are estimated with
-  limited precision (binomial standard error about 5.5 percentage points at 90 % with n = 30).
+  limited precision (binomial standard error about 5.5 percentage points at 90 % with n = 30). The
+  final campaign (about 2 points with n ≈ 300) shows that the first campaign could not detect
+  shifts of the size found.
+- The final size of 300 datasets per scenario is **exploratory**: decided after the first results
+  had been examined, not pre-specified, not documented as group-approved. The causes proposed for
+  the α and γ shifts are hypotheses that have not been tested.
+- Ten ×2 datasets were fitted after the initialisation fix, with the other 890 fits kept from
+  before it; the fix changes only their starting values, so the final set describes one statistical
+  model, but it was not produced by a single run of the current code.
 - 90 % posterior intervals are not guaranteed to have 90 % frequentist coverage at every fixed
   true parameter value; the campaign measures coverage at one parameter point.
 - This is a recovery study at fixed true parameters. It is distinct from simulation-based
@@ -629,7 +637,9 @@ occurred.
   parameter values, sample sizes or radius ranges.
 - The generator's log-uniform true radii differ from the model's prior on latent radii, and the
   simulation applies no observational selection, unlike the real sample.
-- The use of the 86 acceptable fits for the main numbers is provisional; all 90 are reported.
+- The use of the acceptable fits for the main numbers (86 of 90 in the first campaign; 865 of 900
+  in the final campaign) is provisional; all completed fits are reported. The 35 flagged final fits
+  are unresolved.
   Diagnostic filtering can change aggregate estimates; the side-by-side summaries show by how much.
 
 ## Work package 1: scope and progress
@@ -692,8 +702,8 @@ performed) are separate things; see [Source and provenance](#source-and-provenan
 | S07 | Store true quantities separately from simulated observations | COMPLETE | Separate observations and truth files; `load_synthetic_observations` reads neither the truth nor the configuration | automated: `test_observation_loader_hides_truth` | – |
 | S08 | Record seeds and reproducibility information | COMPLETE (current environment) | Seed, `numpy.random.default_rng` (PCG64), draw order, Python/NumPy/pandas versions and output hashes recorded; no timestamps | `synthetic_config.json`; automated: `test_script_reproducible_bytes`, `test_reproducible_and_seed_dependent` | Identical output across NumPy versions: NOT VERIFIED, not guaranteed by NumPy. Across platforms: not byte-identical (Windows differs at about the 16th significant digit of some `m_obs`) |
 | S09 | Allow changes to sample size, true parameters and uncertainty levels | COMPLETE | `SimulationConfig` and script options for N, α, γ, σ, seed, radius bounds and error scales; invalid values rejected | automated: `test_invalid_configuration_rejected`, `test_script_rejects_invalid_configuration` | – |
-| S10 | Scientific reference dataset comparable in size to the real sample | COMPLETE | `data/simulated/`: 42 planets, reference configuration. Its realised scatter is low (0.22 instead of 0.3; see [Initial trial](#initial-trial)) | automated: `test_stored_reference_dataset_matches_configuration` | – |
-| S11 | Synthetic measurement columns and units compatible with the real-data interface | COMPLETE (columns) | Same names and units for `m_obs`, `m_err`, `r_obs`, `r_err`. The full schemas differ: `sim_id` replaces `source_row`, and there are no notes or references | `OBS_COLUMNS` in `simulation.py` | – (fitted by the shared model in the initial recovery trial, R01) |
+| S10 | Scientific reference dataset comparable in size to the real sample | COMPLETE | `data/simulated/`: 42 planets, reference configuration. Its realised scatter is low: the true ln-mass residuals ln M_true − α − γ ln R_true have sd 0.22, not 0.3 (below 1 % probability for 42 planets; recomputable from `synthetic_truth.csv`) | automated: `test_stored_reference_dataset_matches_configuration` | – |
+| S11 | Synthetic measurement columns and units compatible with the real-data interface | COMPLETE (columns) | Same names and units for `m_obs`, `m_err`, `r_obs`, `r_err`. The full schemas differ: `sim_id` replaces `source_row`, and there are no notes or references | `OBS_COLUMNS` in `simulation.py` | – (generated datasets of the same format are fitted by the shared model in the recovery campaign, R01) |
 
 Key points (details in [Synthetic data](#synthetic-data)):
 
@@ -711,24 +721,25 @@ Key points (details in [Synthetic data](#synthetic-data)):
 
 ### C. Parameter recovery
 
-The initial trial (one fit, seed 42) and the repeated campaign (90 fits) were run on 2026-12-07;
+Earlier experiments (one initial fit and a 30-replicate campaign, 2026-12-07) are superseded and their
+files removed; the [final recovery campaign](#final-recovery-campaign-300-datasets-per-scenario) (300 datasets per scenario, 900 fits) was completed and consolidated on 2026-12-08;
 see [Parameter-recovery experiments](#parameter-recovery-experiments). Campaign size and the
 treatment of flagged fits are provisional until confirmed by the group.
 
 | ID | requirement | status | implemented or completed | supporting file, function or verification | remaining action, dependency or decision |
 |---|---|---|---|---|---|
-| R01 | Connect the generator to the shared Bayesian model | COMPLETE | The synthetic observations are fitted with the unchanged `models.fit_model`; model and generator agree on natural logarithms, Earth units, scatter in ln M, linear Gaussian measurement errors and the meaning of α, γ, σ; latent-radius prior mismatch documented under [Synthetic data](#synthetic-data) | `scripts/08_parameter_recovery.py`, `scripts/10_recovery_campaign.py`, `validation.model_input` | – |
+| R01 | Connect the generator to the shared Bayesian model | COMPLETE | The synthetic observations are fitted with the unchanged `models.fit_model`; model and generator agree on natural logarithms, Earth units, scatter in ln M, linear Gaussian measurement errors and the meaning of α, γ, σ; latent-radius prior mismatch documented under [Synthetic data](#synthetic-data) | `scripts/10_recovery_campaign.py`, `validation.model_input` | – |
 | R02 | Pass only simulated observations and uncertainties; keep truth separate | COMPLETE | Only `m_obs`, `m_err`, `r_obs`, `r_err` reach the model; truth columns refused; truth used only after the fit | `validation.model_input`, `validation.run_campaign`; automated: `test_model_input_keeps_only_measurements`, `test_run_campaign_resumes_records_failures_and_refuses_other_configs`, `test_observation_loader_hides_truth` | – |
-| R03 | Run the model on simulated datasets | COMPLETE | Initial trial (1 fit) and campaign (90 fits, all completed) | `results/recovery_initial_run.json`, `results/recovery_campaign/run.json` | – |
-| R04 | Obtain posteriors for α, γ, σ | COMPLETE | Posteriors of all 91 fits saved as traces; summaries in the CSVs | `results/traces/` (not committed), `results/recovery_campaign/fits.csv` | – |
+| R03 | Run the model on simulated datasets | COMPLETE | Final campaign: 900 datasets, 900 completed fits (910 execution attempts, including 10 initialisation failures refitted after the fix); the first 30-replicate campaign is part of it | `results/recovery_final/config.json`, `manifest.csv`, `run.json` | – |
+| R04 | Obtain posteriors for α, γ, σ | COMPLETE | Posteriors of all 900 final fits saved as traces; summaries in the CSVs | `results/traces/` (not committed), `results/recovery_final/fits.csv` | – |
 | R05 | Compare posterior estimates with generating truth | COMPLETE | Mean signed error and RMSE of the posterior mean per scenario and parameter, with Monte Carlo SE | `validation.summarize_campaign`; `summary_acceptable.csv`, `summary_completed.csv`; automated: `test_summarize_campaign_counts_and_formulas` | – |
 | R06 | Examine credible intervals and estimation precision | COMPLETE | Equal-tailed 90 % intervals: mean width and inclusion k/n with Wilson intervals; paired width differences between scenarios | `summary_*.csv`, `paired_differences.csv`; automated: `test_paired_differences_use_replicates_completed_in_both` | – |
-| R07 | Repeat recovery across realisations, with an agreed manageable campaign size | COMPLETE (size provisional) | 3 scenarios × 30 paired datasets, seeds 1000 + j / 2000 + j; resumable runner with per-fit records | [Repeated campaign](#repeated-campaign); `validation.campaign_plan`, `run_campaign`; automated: `test_campaign_plan_seeds_and_ids`, `test_campaign_scenarios_are_paired` | Group confirmation of 30 replicates per scenario |
-| R08 | Assess informativeness at about 42 planets | COMPLETE | RMSE and interval widths at N = 42 for three noise levels | [Repeated campaign](#repeated-campaign) | – |
-| R09 | Examine reduced and increased measurement uncertainties | COMPLETE | Error scales 0.5, 1 and 2, paired by dataset; widths and RMSE grow with the scale | `paired_differences.csv`; `recovery_campaign_widths.pdf` | – |
-| R10 | Tables and figures comparing truth, estimates and uncertainty | COMPLETE | Detailed and summary tables; figures of mean error, inclusion and width; initial-trial table and posterior figure | `results/recovery_campaign/`, `results/figures/recovery_campaign_*.pdf`, `recovery_initial_*`; `plotting.plot_campaign_*`; automated: `test_campaign_figures_plot_the_summary_values` | Individual replicate-interval figure not made (data in `fits.csv`) |
-| R11 | Explain which parameters are recovered well or weakly constrained | COMPLETE | No clearly detected bias at this setting; precision degrades with noise; limits stated | [Repeated campaign](#repeated-campaign), [Interpretation limits](#interpretation-limits) | – |
-| R12 | Coordinate sampling problems with work packages 2 and 4 before interpreting | PARTIAL | Team settings and criteria applied; the 4 diagnostic flags (3 × R̂ ≥ 1.01, 1 divergence) reported, all fits kept, main numbers from the 86 acceptable fits with all 90 completed fits shown | `fits/*.json`; [Repeated campaign](#repeated-campaign) | Group agreement on the treatment of flagged fits |
+| R07 | Repeat recovery across realisations, with an agreed manageable campaign size | COMPLETE (size provisional) | 3 scenarios × 300 paired datasets, seeds 1000 + j / 2000 + j; one canonical result set with manifest and provenance; resumable, fingerprint-checked runner for fresh executions | [Final recovery campaign](#final-recovery-campaign-300-datasets-per-scenario); `scripts/10_recovery_campaign.py`; `validation.campaign_plan`, `run_campaign`; automated: `test_campaign_plan_seeds_and_ids`, `test_campaign_scenarios_are_paired`, `test_extended_plan_keeps_original_specs_and_seed_mapping`, `test_run_campaign_resumes_records_failures_and_refuses_other_configs` | Group confirmation of the campaign size (300 chosen after the first results; not group-approved) |
+| R08 | Assess informativeness at about 42 planets | COMPLETE | RMSE and interval widths at N = 42 for three noise levels | [Final recovery campaign](#final-recovery-campaign-300-datasets-per-scenario) | – |
+| R09 | Examine reduced and increased measurement uncertainties | COMPLETE | Error scales 0.5, 1 and 2, paired by dataset; widths and RMSE grow with the scale | `paired_differences.csv`; `recovery_campaign_300_widths_talk.pdf` | – |
+| R10 | Tables and figures comparing truth, estimates and uncertainty | COMPLETE | Detailed and summary tables; figures of mean error, inclusion and width at slide size | `results/recovery_final/`, `results/figures/recovery_campaign_300_*_talk.pdf`; `plotting.plot_campaign300_*_talk`; automated: `test_talk_figures_plot_the_summary_values_without_notes` | Individual replicate-interval figure not made (data in `fits.csv`) |
+| R11 | Explain which parameters are recovered well or weakly constrained | COMPLETE (causes open) | 30 replicates: no shift detected. 300 replicates (exploratory): α below and γ above the generating values by 3.1–6.2 SE (acceptable fits), growing with noise; σ without clear shift; inclusion of α and γ 0.86–0.90 (one Wilson interval excludes 0.90); precision degrades with noise; causes stated as hypotheses; limits stated | [Earlier experiments](#earlier-experiments-superseded-files-removed), [Final recovery campaign](#final-recovery-campaign-300-datasets-per-scenario), [Interpretation limits](#interpretation-limits) | Causes of the α and γ shifts not investigated (hypotheses: prior pull, radius-prior mismatch) |
+| R12 | Coordinate sampling problems with work packages 2 and 4 before interpreting | PARTIAL | Team settings and criteria applied. Final campaign: 35 flagged of 900 completed fits (mostly R̂ ≥ 1.01 with half errors), reported and kept, main numbers from the 865 acceptable fits with all 900 completed fits shown. The initialisation failure with non-positive `r_obs` was reported to work package 2 and fixed by Theo (commit 43a019e); the ten affected datasets were refitted once | `results/recovery_final/flagged_fits.csv`, `config.json` (`attempt_history`); [Final recovery campaign](#final-recovery-campaign-300-datasets-per-scenario) | Group agreement on the treatment of flagged fits |
 
 ### D. Group usability and communication
 
@@ -736,11 +747,11 @@ treatment of flagged fits are provisional until confirmed by the group.
 |---|---|---|---|---|---|
 | U01 | Reusable functionality in shared package modules | COMPLETE | `data.py`, `plotting.py`, `simulation.py`; scripts and notebook import them instead of copying code | [Reusable modules](#reusable-modules) | – |
 | U02 | Exploration in the personal notebook | COMPLETE | `notebooks/01_mariasole_data_exploration.ipynb`, using shared functions only; outputs not stored | one-off: executed in a fresh kernel on 2026-11-04 | – |
-| U03 | Scripts reproducing the existing final tables and figures | COMPLETE | Scripts 01 and 02 regenerate every current output byte for byte (script 02: in the recorded environment; other platforms can differ in the last floating-point digit, see [Regenerating and loading](#regenerating-and-loading)) | automated: `test_script_end_to_end_on_fixtures`, `test_script_reproducible_bytes`, `test_processed_files_match_fresh_selection`; one-off 2026-11-04: both scripts run twice in an isolated copy | Script 08 gave an identical summary when rerun; script 10 is resumable and seeded, but a full bitwise rerun of the campaign was not performed; script 09 regenerates the campaign figures from the saved summaries |
+| U03 | Scripts reproducing the existing final tables and figures | COMPLETE | Scripts 01 and 02 regenerate every current output byte for byte (script 02: in the recorded environment; other platforms can differ in the last floating-point digit, see [Regenerating and loading](#regenerating-and-loading)) | automated: `test_script_end_to_end_on_fixtures`, `test_script_reproducible_bytes`, `test_processed_files_match_fresh_selection`; one-off 2026-11-04: both scripts run twice in an isolated copy | Script 10 is resumable and seeded; a full bitwise rerun of the campaign was not performed, but the three fits of j = 1 were refitted on 2026-12-08 and matched their stored records apart from the elapsed time; script 09 regenerates the six slide figures from saved files |
 | U04 | Document environment, dependencies, seeds and execution commands | PARTIAL | `environment.yml` (pytest added for WP1); commands in [Reproducing](#reproducing) and [Regenerating and loading](#regenerating-and-loading); seeds documented | Checked in the existing shared environment | Setup of a clean environment from `environment.yml`: NOT VERIFIED. If bare `python` does not resolve to the environment's interpreter (e.g. pyenv shims ahead of conda on `PATH`), call that interpreter by its full path |
-| U05 | Prepare and share datasets and interfaces with the model and cross-validation developers | COMPLETE | Files and loaders merged into `main` with PR #1. Real sample used by the team's scripts 03–06 through `load_sample`; synthetic observations fitted by the shared model in script 08 | `scripts/03`–`06`, `scripts/08_parameter_recovery.py` | Share the recovery work (this branch) with the group |
+| U05 | Prepare and share datasets and interfaces with the model and cross-validation developers | COMPLETE | Files and loaders merged into `main` with PR #1. Real sample used by the team's scripts 03–06 through `load_sample`; synthetic datasets fitted by the shared model in script 10 | `scripts/03`–`06`, `scripts/10_recovery_campaign.py` | Share the recovery work (this branch) with the group |
 | U06 | Report contribution on data, simulations and recovery | DEFERRED | Not started, by decision | – | Recovery results now exist |
-| U07 | Prepare and present the results | PARTIAL | Five slides and backup slides M1–M6 for the presentation of 9 December 2026, with their figures | [`presentation/`](../presentation/README.md); script 09 | Rehearsal and presentation |
+| U07 | Prepare and present the results | PARTIAL | Five slides and backup slides M1, M2, M4–M7 for the presentation of 9 December 2026, with their figures; slide 5 and M4–M7 show the final campaign (the historical backups M3 and M8 were removed on 2026-12-08) | [`presentation/`](../presentation/README.md); script 09 | Rehearsal and presentation |
 | U08 | Overall report revision and individual contribution statement | DEFERRED | Not started, by decision | – | – |
 
 ### Remaining work
@@ -748,11 +759,16 @@ treatment of flagged fits are provisional until confirmed by the group.
 - **Can still be done independently:** run the corrected CDS reference reader on the real
   `refs.dat` (`--source cds`); compare with the published ApJ table; set up a clean environment
   from `environment.yml` and run the tests.
-- **Decisions to agree with the group:** confirm the campaign size (30 datasets per scenario) and
-  the use of the 86 acceptable fits for the main numbers (all 90 are reported); whether the
+- **Decisions to agree with the group:** confirm the campaign size (30 datasets per scenario, or
+  the exploratory 300) and the use of the acceptable fits for the main numbers (865 of 900 in the
+  final campaign; all completed fits are reported); whether the
   diagnostic criteria should also include tree depth and BFMI (Eleni's slide lists them; all
-  campaign fits pass them anyway).
-- **Possible extensions (not started):** more replicates per scenario (e.g. 300), other generating
+  first-campaign fits pass them; in the final campaign 8 draws in 2 otherwise acceptable fits reached
+  the maximum tree depth).
+- **Open questions from the final campaign:** the cause of the α and γ shifts (hypotheses: prior
+  pull, radius-prior mismatch; e.g. refits with recentred or wider priors); the 35 unresolved
+  diagnostic flags.
+- **Possible extensions (not started):** other generating
   settings or sample sizes, simulated observational selection, simulation-based calibration.
 - **Deferred:** report section and contribution statement (U06, U08).
 - **Publication:** review and merge of the feature branch into `main` with the group.
@@ -760,7 +776,7 @@ treatment of flagged fits are provisional until confirmed by the group.
 ## File inventory and purpose
 
 Every file added or modified for work package 1 that currently exists, relative to the
-repository root. The counts are maintained by hand (as of 2026-11-04).
+repository root. The counts are maintained by hand (as of 2026-12-08).
 
 The **WP1 contribution** column records what work package 1 did in this repository: *Added for
 WP1* (the file did not exist in the team's initial repository; this includes files already
@@ -813,49 +829,51 @@ All new in `data/simulated/`; produced by script 02 from the reference configura
 
 ### Recovery outputs
 
-The initial trial is produced by script 08 (see [Running the initial trial](#running-the-initial-trial)),
-the campaign by script 10 (see [Repeated campaign](#repeated-campaign)).
+The final campaign is verified and summarised by script 10 (see
+[Final recovery campaign](#final-recovery-campaign-300-datasets-per-scenario)). The outputs of the
+[earlier experiments](#earlier-experiments-superseded-files-removed) were removed on 2026-12-08.
 
 | path | WP1 contribution | contents | use |
 |---|---|---|---|
-| `results/recovery_initial_summary.csv` | Added for WP1 | 3 rows (α, γ, σ): `parameter`, `true`, `mean`, `median`, `sd`, `q05`, `q95`, `width`, `contains_true`, `median_minus_true`, `r_hat`, `ess_bulk`, `ess_tail`; rounded to 4 decimals | result table of the initial trial |
-| `results/recovery_initial_run.json` | Added for WP1 | Run record: data hashes and seeds, true and realised parameters, priors, model commit and `models.py` hash, sampler settings, diagnostics, run time, software versions | provenance |
-| `results/figures/recovery_initial_posteriors.pdf` | Added for WP1 | Posterior histograms of α, γ, σ, 90 % interval shaded, true value dashed | report and presentation |
-| `results/recovery_campaign/campaign_config.json` | Added for WP1 | Design, seed mapping, generator, priors, sampling, estimators, interval, diagnostic criteria, summary methods, retry policy; the list of the 90 planned fits | written before the first fit; checked on every rerun |
-| `results/recovery_campaign/fits/` | Added for WP1 | 90 JSON records, one per attempted fit (`<scenario>_j<NN>.json`): identifiers, seeds, fingerprint, per-parameter summary, diagnostics, status, elapsed time, realised parameters | resumable execution record |
-| `results/recovery_campaign/fits.csv` | Added for WP1 | 270 rows (fit × parameter) with all per-fit quantities | detailed table |
-| `results/recovery_campaign/summary_completed.csv`, `summary_acceptable.csv` | Added for WP1 | 9 rows each (scenario × parameter): counts, mean error, RMSE, width, inclusion, with Monte Carlo SE and Wilson interval | summary tables |
-| `results/recovery_campaign/paired_differences.csv` | Added for WP1 | Paired differences of the absolute error and the width, half and double versus reference | scenario comparison |
-| `results/recovery_campaign/run.json` | Added for WP1 | Command, git commit, source hashes and change flags, input hash, software, counts, run time | provenance |
+| `results/recovery_final/config.json` | Added for WP1 | Design, estimators, interval, diagnostic criteria (variables checked) and summary methods; status of the campaign size; totals (900 datasets, 910 attempts); `attempt_history` of the ten initialisation failures with the fix commit and the selected follow-up; `provenance` of the three executions (commands, commits, source hashes, software, run times, compatibility checks of the follow-up); consolidation method | self-contained description; checked by script 10 |
+| `results/recovery_final/manifest.csv` | Added for WP1 | 900 rows (one per dataset): fit id, scenario, scale, replicate, seeds, source execution, historical record path, record path and SHA-256, original fingerprint, `models.py` hash, run commit, status, acceptability, trace path and SHA-256 | provenance and integrity of the records |
+| `results/recovery_final/fits/` | Added for WP1 | 900 JSON records, byte copies of the records written when the fits ran (`<scenario>_j<NN>.json`; the ten refitted datasets `double_j<NN>_initfix1.json`) | execution records |
+| `results/recovery_final/fits.csv` | Added for WP1 | 2700 rows (fit × parameter) with all per-fit quantities, source execution and trace path | detailed table |
+| `results/recovery_final/counts.csv` | Added for WP1 | 3 rows (scenario): planned datasets, datasets with a record, completed, failed, acceptable, flagged, execution attempts, missing | counts |
+| `results/recovery_final/flagged_fits.csv` | Added for WP1 | The 35 completed fits failing a primary criterion, with their diagnostics | diagnostic record |
+| `results/recovery_final/summary_completed.csv`, `summary_acceptable.csv` | Added for WP1 | 9 rows each (scenario × parameter): counts, mean error, RMSE, width, inclusion, with Monte Carlo SE and Wilson interval; 300 planned per scenario | summary tables |
+| `results/recovery_final/paired_differences.csv` | Added for WP1 | Paired differences of the absolute error and the width, half and double versus reference (300 pairs each) | scenario comparison |
+| `results/recovery_final/run.json` | Added for WP1 | One entry per invocation of script 10: command, mode, git commit, source hashes and change flags, input hash, software, counts, run time | provenance of the tables |
 
-The posterior traces `results/traces/recovery_initial.nc` and `results/traces/recovery_campaign/*.nc`
-are regenerated by scripts 08 and 10 and ignored by Git (`results/traces/*`, `*.nc`); they are not
-counted below.
+The posterior traces `results/traces/recovery_final/<fit_id>.nc` (one per final fit, moved there from the executions'
+folders, SHA-256 in `manifest.csv`) are ignored by Git (`results/traces/*`, `*.nc`); they are not
+counted below. A fresh run of script 10 writes its own traces to `results/traces/<output folder>/`.
 
 ### Presentation figures
 
-Slide versions for the group presentation, made by script 09 from saved results only: no
-fitting, so they match the recorded numbers exactly. `--only campaign` makes the three campaign
-figures from the summary CSVs alone (no traces needed). Same style as the team's slide figures
-(font size 11, team colours, no figure titles). The slide sources are in
+Made by script 09 from saved results only: no fitting, so they match the recorded numbers
+exactly. The current slides use the six `*_talk` figures, drawn at their size on the slide (9–10 pt
+text, no notes): `--only talk` (slides 1 and 4) and `--only final` (slide 5, backups M4 and M5; from
+the final campaign's summaries, no traces needed). Script 09 makes no other figures; the earlier
+slide figures were removed on 2026-12-08. `--out-dir` writes
+elsewhere. Team colours, no figure titles. The slide sources are in
 [`presentation/`](../presentation/README.md).
 
 | path | WP1 contribution | contents | use |
 |---|---|---|---|
-| `results/figures/mass_radius_observed_slide.pdf` | Added for WP1 | Same content as `mass_radius_observed.pdf` (all 42 planets, ±1σ in both directions, linear axes, negative masses at their measured values), smaller and without a title | slide 1 |
-| `results/figures/synthetic_reference_data.pdf` | Added for WP1 | Left: true planets, the generating median exp(α) R^γ and the central 90 % band of true mass at fixed radius, exp(α + γ ln R ± 1.645 σ), from the configuration; dotted lines at the true-radius bounds. Right: all 42 observations ±1σ, including the 2 negative masses and the observed radius below 1 R⊕ | slide 4 |
-| `results/figures/recovery_initial_posteriors_slide.pdf` | Added for WP1 | Posteriors of α, γ, σ from the saved trace; 90 % equal-tailed credible intervals from the saved summary; true values dashed; labelled "Synthetic data — initial recovery experiment" | not on a slide since the campaign replaced it (backup M3 shows the numbers) |
-| `results/figures/recovery_campaign_errors.pdf` | Added for WP1 | Mean error of the posterior mean per scenario and parameter, ± 1.96 SE across datasets, acceptable fits, n per scenario | slide 5 |
-| `results/figures/recovery_campaign_inclusion.pdf` | Added for WP1 | Inclusion k/n of the 90 % credible intervals with 95 % Wilson intervals, acceptable and all completed fits, nominal 90 % line | backup M4 |
-| `results/figures/recovery_campaign_widths.pdf` | Added for WP1 | Mean 90 % interval width ± 1.96 SE, acceptable and all completed fits | backup M5 |
+| `results/figures/mass_radius_observed_talk.pdf` | Added for WP1 | All 42 planets, ±1σ in both directions, linear axes, negative masses at their measured values (orange), at slide size | slide 1 |
+| `results/figures/synthetic_truth_talk.pdf`, `synthetic_observations_talk.pdf` | Added for WP1 | The stored seed-42 reference dataset in two panels with the same axes: true planets with the median exp(α) R^γ and the 90 % band of true mass at fixed radius; the same planets observed ±1σ with the same median | slide 4 |
+| `results/figures/recovery_campaign_300_errors_talk.pdf` | Added for WP1 | Final campaign: average of (posterior mean − true) per scenario and parameter, ± 1.96 SE across datasets (not posterior intervals), acceptable fits | slide 5 |
+| `results/figures/recovery_campaign_300_inclusion_talk.pdf` | Added for WP1 | Final campaign: inclusion k/n of the 90 % credible intervals with 95 % Wilson intervals and nominal 90 % line, acceptable and all completed fits | backup M4 |
+| `results/figures/recovery_campaign_300_widths_talk.pdf` | Added for WP1 | Final campaign: mean 90 % interval width ± 1.96 SE, acceptable and all completed fits | backup M5 |
 
 ### Reusable modules
 
 | path | WP1 contribution | public contents |
 |---|---|---|
 | `src/exoplanets_bayesian/data.py` | Existing team file extended for WP1 (was a docstring-only placeholder) | Paths and selection constants (`SAMPLE_PATH`, `ARXIV_DIR`, `ARXIV_OMITTED`, `RADIUS_MIN`, `RADIUS_MAX`, `BASELINE_NOTE`, `UPPER_LIMIT_NOTE_MEANING`, `UPPER_LIMIT_POLICY`, `SAMPLE_COLUMNS`). arXiv route: `verify_arxiv_package`, `read_arxiv_table2`. Selection and loading: `parse_note_codes`, `select_sample`, `validate_sample`, `load_sample`, `summarise`, `sha256_of`. CDS route, tested on fixtures only: `ensure_raw_files`, `check_readme_layout`, `read_table2`, `read_refs`, `resolve_refs`, `RawDataUnavailable` |
-| `src/exoplanets_bayesian/plotting.py` | Existing team file extended for WP1 (was a docstring-only placeholder) | `plot_mass_radius`: the observed mass–radius figure (`title=None` for slides); `plot_synthetic_reference`: truth and observations of a synthetic dataset; `plot_recovery_posteriors`: the recovery figure; `plot_campaign_errors`, `plot_campaign_inclusion`, `plot_campaign_widths`: campaign figures from the summary tables |
-| `src/exoplanets_bayesian/validation.py` | Existing team file (cross-validation, work package 3) extended for WP1 | Recovery part only: `RECOVERY_PARAMS`, `RECOVERY_LEVEL`, `model_input` (measurement columns only, truth refused), `recovery_summary` (posterior against truth, equal-tailed interval, R̂, ESS); campaign: `CAMPAIGN_SCENARIOS`, `campaign_plan`, `campaign_dataset` (in memory, paired), `realised_parameters`, `fit_record` (team criteria), `fingerprint`, `run_campaign` (resumable, records failures), `campaign_table`, `summarize_campaign`, `paired_differences` |
+| `src/exoplanets_bayesian/plotting.py` | Existing team file extended for WP1 (was a docstring-only placeholder) | `plot_mass_radius`: the observed mass–radius figure (`title=None` for slides); `plot_synthetic_reference`: truth and observations of a synthetic dataset in one figure; `plot_recovery_posteriors`: posteriors of one recovery fit against the true values (both reusable, not used by the current scripts); talk versions at slide size: `TALK_RC`, `plot_synthetic_panel`, `plot_campaign300_errors_talk`, `plot_campaign300_inclusion_talk`, `plot_campaign300_widths_talk` |
+| `src/exoplanets_bayesian/validation.py` | Existing team file (cross-validation, work package 3) extended for WP1 | Recovery part only: `RECOVERY_PARAMS`, `RECOVERY_LEVEL`, `model_input` (measurement columns only, truth refused), `recovery_summary` (posterior against truth, equal-tailed interval, R̂, ESS); campaign: `CAMPAIGN_SCENARIOS`, `campaign_plan`, `campaign_dataset` (in memory, paired), `realised_parameters`, `fit_record` (team criteria), `fingerprint`, `run_campaign` (resumable, records failures), `campaign_table`, `summarize_campaign`, `paired_differences`; extension: `EXTENDED_REPLICATES`, `campaign_plan(…, first=…)`, `check_extension_dirs`, `verify_parent_records`, `check_records_dir`, `campaign_pairing_check`, `campaign_counts`, `compare_summaries`; follow-up helpers used for the initialisation follow-up and its consolidation: `regenerated_dataset_checks`, `followup_plan`, `followup_view`, `followup_counts` |
 | `src/exoplanets_bayesian/simulation.py` | Added for WP1 | `SimulationConfig` (validated settings); `simulate`; `empirical_error_pairs`; `median_mass`, `mean_mass`; `provenance`, `config_from_record`, `write_simulation` (refuses `data/raw` and `data/processed`); `validate_synthetic_observations`, `load_synthetic_observations`, `load_synthetic_truth`, `load_synthetic_config` |
 
 ### Execution scripts
@@ -864,9 +882,8 @@ figures from the summary CSVs alone (no traces needed). Same style as the team's
 |---|---|---|---|
 | `scripts/01_prepare_observational_data.py` | Added for WP1 | arXiv package (default) or CDS files (`--source cds`, `--offline`, `--refresh`) → verify hashes, parse, select, validate → the two processed CSVs, the PDF and the generated block in this file. Exit code 2: inputs missing; 1: a check failed; nothing written in either case. Output folders configurable (`--processed-dir`, `--results-dir`, `--readme`) | `python scripts/01_prepare_observational_data.py` |
 | `scripts/02_generate_synthetic_data.py` | Added for WP1 | `planet_sample.csv` (uncertainty pairs) → simulate → the three files in `data/simulated/`. Options `--n-planets`, `--alpha`, `--gamma`, `--sigma`, `--seed`, `--r-min`, `--r-max`, `--m-err-scale`, `--r-err-scale`, `--error-source`, `--out-dir` | `python scripts/02_generate_synthetic_data.py` |
-| `scripts/08_parameter_recovery.py` | Added for WP1 | the three files in `data/simulated/` (hash-checked) → fit with `models.fit_model`, MCMC seed 2042 → trace, summary CSV, run record, figure (see [Running the initial trial](#running-the-initial-trial)). Options `--draws`, `--tune`, `--chains`, `--seed`, `--sim-dir`, `--results-dir` | `python scripts/08_parameter_recovery.py` |
-| `scripts/09_presentation_figures.py` | Added for WP1 | `planet_sample.csv`, `data/simulated/` (hash-checked), the saved trace `results/traces/recovery_initial.nc` with `results/recovery_initial_summary.csv`, and the campaign summaries → six slide and backup figures, no fitting (see [Presentation figures](#presentation-figures)). `--only observed|synthetic|initial|campaign` makes one group | `python scripts/09_presentation_figures.py` |
-| `scripts/10_recovery_campaign.py` | Added for WP1 | `planet_sample.csv` (uncertainty pairs) → 90 datasets in memory → fits with `models.fit_model` → records, tables, run record, traces (see [Repeated campaign](#repeated-campaign)). `--replicates N` runs j = 1..N only; resumable | `python scripts/10_recovery_campaign.py` |
+| `scripts/09_presentation_figures.py` | Added for WP1 | `planet_sample.csv`, `data/simulated/` (hash-checked) and `results/recovery_final/summary_*.csv` → the six slide figures (`--only talk`, `--only final`); no fitting (see [Presentation figures](#presentation-figures)). `--out-dir` writes elsewhere | `python scripts/09_presentation_figures.py --only final` |
+| `scripts/10_recovery_campaign.py` | Added for WP1 | The final campaign. Default: verifies `results/recovery_final/` (record SHA-256 against `manifest.csv`, specs against the design) and rewrites its tables, no fitting. With `--out <folder>`: a fresh execution of the 900 fits with the current code (datasets in memory, `models.fit_model`, records, tables, run record, traces), resumable and fingerprint-checked; `--replicates N` (pilot), `--jobs K` (see [Final recovery campaign](#final-recovery-campaign-300-datasets-per-scenario)) | `python scripts/10_recovery_campaign.py`; `python scripts/10_recovery_campaign.py --out results/recovery_rerun --jobs 2` |
 
 ### Tests
 
@@ -877,7 +894,7 @@ Run with `python -m pytest tests`; they write only to temporary folders.
 | `tests/conftest.py` | Added for WP1 | Artificial `FAKE-…` fixture rows (negative and zero masses, both radius edges, compound notes, notes 4–6, missing values, zero uncertainty, unparsable note) and a fake CDS ReadMe |
 | `tests/test_data.py` | Added for WP1 | Each selection rule on fixtures; negative and zero masses kept; upper-limit bounds kept, not converted; validation failures; plotted coordinates and linear axes; duplicates; CDS layout check, missing files and tampering; `refs.dat` parsing (codes with leading blanks, continuation lines, multiple codes per field); arXiv JSON parsing (`null` → missing, inconsistent note codes); package verification with the three omissions, missing or changed required files, malformed `SOURCE.json`, and no general exemption; script 01 end to end (reproducible, edits only its block, error exits, does not recreate omitted files) |
 | `tests/test_real_data.py` | Added for WP1 | On the real package: extracted JSON against the TeX excerpt; every row's decision and first reason against independently applied rules; selected values, notes and references; stage counts; upper-limit rows have bounds only; negative masses and boundary rows; stored CSVs byte-identical to a fresh selection |
-| `tests/test_validation.py` | Existing team file (cross-validation) extended for WP1 | Recovery part only: only measurement columns reach the model and truth columns are refused; summary quantiles, interval width and containment against pooled draws; the figure marks each true value; campaign plan and seeds; scenario pairing; team criteria in fit records; resuming, recorded failures and refusal of other configurations; summary formulas and denominators; paired differences; campaign figures plot the summary values |
+| `tests/test_validation.py` | Existing team file (cross-validation) extended for WP1 | Recovery part only: only measurement columns reach the model and truth columns are refused; summary quantiles, interval width and containment against pooled draws; the recovery-posterior figure marks each true value; campaign plan and seeds; scenario pairing; team criteria in fit records; resuming, recorded failures and refusal of other configurations; summary formulas and denominators; paired differences; extension: original specs and seed mapping kept in the 300-replicate plan, reuse only of compatible parent records, output kept apart from the parent, foreign records and partial files detected, resumption after interruption, pairing over many replicates, counts and denominators with reused and failed fits, comparison table; follow-up plan, view, counts and regenerated-dataset checks; talk figures plot the summary values (± 1.96 SE bars, Wilson intervals) without notes; synthetic panels share their limits and show every planet |
 | `tests/test_simulation.py` | Added for WP1 | Reference defaults; invalid settings and error pairs rejected; reproducibility and seed dependence; counts, identifiers, positivity; pairs preserved and scaled; scenario pairing; negative `m_obs` kept; configuration round trip without timestamps; σ = 0 power law; large-sample statistics of every model stage (fixed seed); truth hidden from the observations loader; real-data folders protected; script 02 byte-reproducible within one environment; stored reference dataset matches its configuration |
 
 ### Personal notebook
@@ -907,11 +924,11 @@ shared package functions; methods and decisions are documented in this file, not
 | recovery outputs | 10 |
 | presentation figures | 6 |
 | reusable modules | 4 |
-| execution scripts | 5 |
+| execution scripts | 4 |
 | tests | 5 |
 | personal notebook | 1 |
 | documentation and environment | 3 |
-| **total** | **44** (38 Added for WP1, 6 Existing team file extended for WP1) |
+| **total** | **43** (37 Added for WP1, 6 Existing team file extended for WP1) |
 
 Overlapping contents, all kept deliberately:
 
@@ -929,7 +946,8 @@ Overlapping contents, all kept deliberately:
 
 **Unchanged team infrastructure** (not counted): `pyproject.toml`,
 `src/exoplanets_bayesian/__init__.py`, `src/exoplanets_bayesian/models.py` (the shared model of
-work package 2, used unchanged by scripts 08 and 10), `.gitignore`.
+work package 2, used by script 10; changed only by Theo's initialisation fix 43a019e),
+`.gitignore`.
 
 **Not counted:** the slide sources in `presentation/` (described in their own README),
 `.gitkeep` files, caches (`__pycache__`, `*.egg-info`), the conda environment,
