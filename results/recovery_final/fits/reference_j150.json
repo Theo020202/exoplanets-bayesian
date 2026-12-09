@@ -1,0 +1,83 @@
+{
+  "fit_id": "reference_j150",
+  "scenario": "reference",
+  "error_scale": 1.0,
+  "replicate": 150,
+  "data_seed": 1150,
+  "mcmc_seed": 2150,
+  "fingerprint": "40b2fd2c6389986339c14b35ccbd063044cce8c731ef9002e4aa00beb38d4033",
+  "realised": {
+    "realised_sigma": 0.3276972653366509,
+    "ls_alpha": 1.1391359854173502,
+    "ls_gamma": 1.2393754552101341
+  },
+  "parameters": [
+    {
+      "parameter": "alpha",
+      "true": 1.0986122886681098,
+      "mean": 0.9306159899398585,
+      "median": 0.9421446321589964,
+      "sd": 0.24482206724966052,
+      "q05": 0.5223812634405879,
+      "q95": 1.3211049657676845,
+      "width": 0.7987237023270967,
+      "contains_true": true,
+      "median_minus_true": -0.15646765650911343,
+      "r_hat": 1.0006981297607227,
+      "ess_bulk": 2171.353842059433,
+      "ess_tail": 2813.9013831318775
+    },
+    {
+      "parameter": "gamma",
+      "true": 1.3,
+      "mean": 1.4357867596117702,
+      "median": 1.42653365698497,
+      "sd": 0.22723215330419014,
+      "q05": 1.082640789918765,
+      "q95": 1.8135077914650277,
+      "width": 0.7308670015462628,
+      "contains_true": true,
+      "median_minus_true": 0.12653365698497,
+      "r_hat": 1.0017989909202607,
+      "ess_bulk": 1904.690461938829,
+      "ess_tail": 2430.3394696544665
+    },
+    {
+      "parameter": "sigma",
+      "true": 0.3,
+      "mean": 0.3174185890214634,
+      "median": 0.31284928371147547,
+      "sd": 0.05234168088386687,
+      "q05": 0.24080393146640922,
+      "q95": 0.4116267593173048,
+      "width": 0.1708228278508956,
+      "contains_true": true,
+      "median_minus_true": 0.012849283711475479,
+      "r_hat": 1.0013129745387657,
+      "ess_bulk": 1724.8170074585505,
+      "ess_tail": 2560.773772904832
+    }
+  ],
+  "diagnostics": {
+    "divergences": 0,
+    "max_r_hat": 1.004419999244491,
+    "min_ess_bulk": 1438.208957042741,
+    "min_ess_tail": 2381.121794066154,
+    "max_tree_depth": 8,
+    "draws_at_max_tree_depth": 0,
+    "min_bfmi": 0.7896177324446211,
+    "checks": {
+      "no divergences": true,
+      "all r_hat < 1.01": true,
+      "all ess_bulk > 400": true,
+      "all ess_tail > 400": true
+    },
+    "acceptable": true,
+    "secondary_flags": {
+      "no draws at max tree depth": true,
+      "min BFMI > 0.3": true
+    }
+  },
+  "status": "completed",
+  "elapsed_seconds": 11.19
+}

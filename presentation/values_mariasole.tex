@@ -1,9 +1,8 @@
 % ==== BEGIN Mariasole values ===============================================================
 % Numbers on Mariasole's slides and backup slides. This block is pasted unchanged under "% ---- Mariasole" in the shared values.tex.
-% Sources: data/README.md (generated sample summary; scripts/01), data/simulated/synthetic_config.json
-% (scripts/02), results/recovery_initial_summary.csv and results/recovery_initial_run.json (scripts/08).
-% Intervals: equal-tailed 90 % (posterior quantiles 0.05 and 0.95). sigma has 3 decimals so that its
-% upper end (0.298) is not rounded onto the true value 0.3.
+% Sources: data/README.md (generated sample summary; scripts/01), data/simulated/ (synthetic_config.json
+% and synthetic_truth.csv; scripts/02) and results/recovery_final/ (final campaign, scripts/10).
+% Intervals: equal-tailed 90 % (posterior quantiles 0.05 and 0.95).
 % selection (scripts/01)
 \newcommand{\msNCatalogue}{90}       % rows of Table 2, Wolfgang, Rogers & Ford (2016)
 \newcommand{\msNBaseline}{62}        % with note 0: RV baseline sample
@@ -23,57 +22,67 @@
 \newcommand{\msSimScatterFactor}{1.35}   % exp(sigma)
 \newcommand{\msSimNegative}{2}           % observed masses < 0
 \newcommand{\msSimROutside}{1}           % observed radii outside 1-4 R_earth
-\newcommand{\msSimRealisedSigma}{0.22}   % scatter actually drawn in this dataset
-\newcommand{\msSimRealisedAlpha}{1.21}   % least-squares line through the true values
-\newcommand{\msSimRealisedGamma}{1.13}
-% initial recovery fit (scripts/08; MCMC seed 2042)
-\newcommand{\msRecAlphaMean}{1.19}
-\newcommand{\msRecAlphaMedian}{1.19}
-\newcommand{\msRecAlphaSd}{0.14}
-\newcommand{\msRecAlphaLow}{0.96}
-\newcommand{\msRecAlphaHigh}{1.40}
-\newcommand{\msRecGammaMean}{1.15}
-\newcommand{\msRecGammaMedian}{1.15}
-\newcommand{\msRecGammaSd}{0.14}
-\newcommand{\msRecGammaLow}{0.93}
-\newcommand{\msRecGammaHigh}{1.39}
-\newcommand{\msRecSigmaMean}{0.211}
-\newcommand{\msRecSigmaMedian}{0.207}
-\newcommand{\msRecSigmaSd}{0.050}
-\newcommand{\msRecSigmaLow}{0.137}
-\newcommand{\msRecSigmaHigh}{0.298}
-\newcommand{\msRecDivergences}{0}
-\newcommand{\msRecRhatMax}{1.005}        % over alpha, gamma, sigma and all per-planet variables
-\newcommand{\msRecEssBulkMin}{1473}
-\newcommand{\msRecEssTailMin}{1988}
-\newcommand{\msRecTreeDepthMax}{6}
-\newcommand{\msRecBfmiMin}{0.78}
-\newcommand{\msRecRuntime}{6}            % seconds per fit
-% repeated recovery campaign (scripts/10; results/recovery_campaign/summary_*.csv). "acc": the
-% diagnostically acceptable fits (main numbers); "all": all completed fits (backup comparison).
-\newcommand{\msCampN}{42}                % planets per simulated dataset
-\newcommand{\msCampReps}{30}             % independent datasets per scenario (j = 1..30)
-\newcommand{\msCampFits}{90}
-\newcommand{\msCampCompleted}{90}
-\newcommand{\msCampAcceptable}{86}
-\newcommand{\msCampFlagged}{4}
-\newcommand{\msCampAccHalf}{28}
-\newcommand{\msCampAccRef}{29}
-\newcommand{\msCampAccDouble}{29}
-\newcommand{\msCampMaxZ}{1.9}            % largest |mean error| / SE over the 9 cells (acceptable fits)
-\newcommand{\msCampMaxDiffAllAcc}{0.015} % largest change of a mean error, all completed vs acceptable
-\newcommand{\msCampMinutes}{18}          % total sampling time of the 90 fits
-\newcommand{\msCampSeInclusion}{5.5}     % binomial SE of an inclusion rate near 90 %, n = 30, in percentage points
-% mean width of the 90 % credible interval (acceptable fits), scales x0.5 / x1 / x2
-\newcommand{\msCampWidthAlpha}{0.43 / 0.56 / 0.78}
-\newcommand{\msCampWidthGamma}{0.49 / 0.61 / 0.82}
-\newcommand{\msCampWidthSigma}{0.16 / 0.22 / 0.34}
-% RMSE of the posterior mean (acceptable fits), x0.5 / x1 / x2
-\newcommand{\msCampRmseAlpha}{0.12 / 0.16 / 0.21}
-\newcommand{\msCampRmseGamma}{0.12 / 0.16 / 0.19}
-\newcommand{\msCampRmseSigma}{0.04 / 0.06 / 0.10}
-% inclusion k/n of the 90 % credible intervals, x0.5 / x1 / x2: acceptable fits | all completed fits
-\newcommand{\msCampInclAlpha}{27/28, 28/29, 29/29 \,|\, 29/30, 29/30, 30/30}
-\newcommand{\msCampInclGamma}{27/28, 27/29, 29/29 \,|\, 29/30, 28/30, 30/30}
-\newcommand{\msCampInclSigma}{28/28, 26/29, 25/29 \,|\, 30/30, 27/30, 26/30}
+\newcommand{\msSimRealisedSigma}{0.22}   % scatter actually drawn: sd of ln m_true - alpha - gamma ln r_true (0.2206)
+% recovery campaign design
+\newcommand{\msCampN}{42}                % planets per simulated dataset (results/recovery_final/config.json)
+% FINAL recovery campaign, 300 datasets per scenario (scripts/10; results/recovery_final/ counts.csv,
+% summary_acceptable.csv, summary_completed.csv, flagged_fits.csv, fits.csv, config.json).
+% 900 datasets, one completed fit each: 890 run before and 10 after the initialisation fix (commit
+% 43a019e); 910 execution attempts in total. Replicate count chosen after the 30-replicate campaign.
+% Scenario order x0.5 / x1 / x2. "Acc": diagnostically acceptable fits; "Comp": all completed fits.
+\newcommand{\msExtReps}{300}             % independent datasets per scenario (j = 1..300)
+\newcommand{\msExtFits}{900}             % datasets = final fits
+\newcommand{\msExtAttempts}{910}         % execution attempts (900 + the 10 initialisation failures)
+\newcommand{\msExtCompleted}{900}
+\newcommand{\msExtAcceptable}{865}
+\newcommand{\msExtFlagged}{35}           % completed but failing a team criterion (unresolved)
+\newcommand{\msExtFailed}{10}            % initialisation failures before the fix, all at x2, all refitted
+\newcommand{\msExtFixCommit}{43a019e}    % Theo's initialisation fix
+\newcommand{\msExtAccHalf}{278}
+\newcommand{\msExtAccRef}{296}
+\newcommand{\msExtAccDouble}{291}
+\newcommand{\msExtCompHalf}{300}
+\newcommand{\msExtCompRef}{300}
+\newcommand{\msExtCompDouble}{300}
+\newcommand{\msExtFlagHalf}{22}          % 20 x R-hat >= 1.01, 2 x ESS < 400
+\newcommand{\msExtFlagRef}{4}            % 3 x R-hat >= 1.01, 1 x one divergence
+\newcommand{\msExtFlagDouble}{9}         % 8 x one divergence, 1 x tail ESS < 400 (a refitted dataset)
+\newcommand{\msExtRhatMax}{1.0165}       % largest R-hat among the flagged fits
+\newcommand{\msExtRobsRange}{-0.68 \text{ to } {-0.006}}   % the one r_obs <= 0 in each refitted dataset (R_earth)
+% mean error of the posterior mean (acceptable fits) and its SE = sd/sqrt(n), x0.5 / x1 / x2
+\newcommand{\msExtErrAlpha}{-0.028 / {-0.049} / {-0.088}}
+\newcommand{\msExtErrGamma}{+0.027 / {+0.045} / {+0.074}}
+\newcommand{\msExtErrSigma}{+0.005 / {+0.007} / {-0.000}}
+\newcommand{\msExtSeAlpha}{0.008 / 0.010 / 0.014}
+\newcommand{\msExtSeGamma}{0.009 / 0.011 / 0.014}
+\newcommand{\msExtSeSigma}{0.003 / 0.004 / 0.005}
+\newcommand{\msExtZAlpha}{-3.5 / {-4.8} / {-6.2}}       % mean error / SE
+\newcommand{\msExtZGamma}{+3.1 / {+4.2} / {+5.3}}
+\newcommand{\msExtZSigma}{+1.6 / {+1.8} / {-0.0}}
+\newcommand{\msExtZRange}{3.1--6.2}                  % |mean error| / SE of alpha and gamma, acceptable fits
+\newcommand{\msExtMaxZ}{6.2}                         % largest |mean error| / SE over the 9 cells (acceptable fits)
+\newcommand{\msExtOffsetRmse}{0.19--0.34}            % |mean error| / RMSE for alpha and gamma
+\newcommand{\msExtCorr}{-0.90 \text{ to } {-0.92}}   % correlation of the alpha and gamma posterior means across datasets
+% all completed fits, x0.5 / x1 / x2 (comparison)
+\newcommand{\msExtErrAlphaComp}{-0.030 / {-0.051} / {-0.089}}
+\newcommand{\msExtErrGammaComp}{+0.031 / {+0.046} / {+0.074}}
+\newcommand{\msExtErrSigmaComp}{+0.006 / {+0.007} / {-0.003}}
+\newcommand{\msExtMaxDiffErr}{0.0032}    % largest |acceptable - all completed|: mean error
+\newcommand{\msExtMaxDiffWidth}{0.0019}  % ... mean width
+\newcommand{\msExtMaxDiffIncl}{0.0027}   % ... inclusion rate
+% mean width of the 90 % credible interval and RMSE of the posterior mean (acceptable fits)
+\newcommand{\msExtWidthAlpha}{0.42 / 0.55 / 0.78}
+\newcommand{\msExtWidthGamma}{0.49 / 0.60 / 0.81}
+\newcommand{\msExtWidthSigma}{0.16 / 0.21 / 0.33}
+\newcommand{\msExtRmseAlpha}{0.14 / 0.18 / 0.26}
+\newcommand{\msExtRmseGamma}{0.15 / 0.19 / 0.25}
+\newcommand{\msExtRmseSigma}{0.05 / 0.06 / 0.09}
+% inclusion k/n of the 90 % credible intervals: acceptable fits | all completed fits
+\newcommand{\msExtInclAlpha}{242/278, 257/296, 260/291 \,|\, 261/300, 261/300, 268/300}
+\newcommand{\msExtInclGamma}{249/278, 254/296, 257/291 \,|\, 269/300, 258/300, 265/300}
+\newcommand{\msExtInclSigma}{254/278, 270/296, 265/291 \,|\, 274/300, 274/300, 274/300}
+\newcommand{\msExtInclGammaRef}{254/296}            % gamma, x1, acceptable fits: 0.858
+\newcommand{\msExtInclGammaRefPct}{86}
+\newcommand{\msExtWilsonGammaRef}{0.81--0.89}        % its 95 % Wilson interval (0.814-0.893): excludes 0.90
+\newcommand{\msExtSeInclusion}{2}                    % binomial SE of an inclusion rate, n ~ 300 (1.6-2.0 points)
 % ==== END Mariasole values =================================================================

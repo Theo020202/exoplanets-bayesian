@@ -1,0 +1,810 @@
+{
+  "design": {
+    "type": "fixed-parameter recovery at one generating setting (not simulation-based calibration)",
+    "replicates": 300,
+    "replicate_meaning": "j = 1..300 indexes one synthetic dataset; the same j is used in every scenario",
+    "scenarios": {
+      "half": 0.5,
+      "reference": 1.0,
+      "double": 2.0
+    },
+    "scale_applies_to": "m_err and r_err: the reported uncertainties and the standard deviations of the drawn noise",
+    "data_seed": "1000 + j",
+    "mcmc_seed": "2000 + j (same in every scenario)",
+    "pairing": "same data seed in all scenarios: identical true planets, uncertainty-pair sources and standardised noise draws",
+    "generator": {
+      "n_planets": 42,
+      "alpha": 1.0986122886681098,
+      "gamma": 1.3,
+      "sigma": 0.3,
+      "r_min": 1.0,
+      "r_max": 4.0
+    },
+    "true_radius_distribution": "ln R_true ~ Uniform(ln 1, ln 4): mean ln 2, sd 0.40",
+    "observational_selection": "none simulated: every generated planet is kept",
+    "model": "models.fit_model (model with intrinsic scatter), team priors unchanged",
+    "model_priors": {
+      "alpha_mu": 0.5,
+      "alpha_sigma": 1.0,
+      "gamma_mu": 1.5,
+      "gamma_sigma": 0.75,
+      "sigma_scale": 0.5,
+      "ln_r_mu": 0.6931471805599453,
+      "ln_r_sigma": 0.5
+    },
+    "radius_prior_mismatch": "model prior ln R_true ~ Normal(ln 2, 0.5) differs from the generator's log-uniform 1-4 R_earth (same centre, sd 0.5 vs 0.40, 17 % prior mass outside 1-4 R_earth)",
+    "sampling": {
+      "draws": 1000,
+      "tune": 1000,
+      "chains": 4,
+      "target_accept": 0.95,
+      "sampler": "NUTS (PyMC)"
+    },
+    "model_input": "only m_obs, m_err, r_obs, r_err (validation.model_input); truth used only for the comparison",
+    "estimators": {
+      "point": "posterior mean (summaries); posterior median also recorded",
+      "interval": "equal-tailed 90 %: posterior quantiles 0.05 and 0.95, all chains pooled",
+      "inclusion": "q05 <= true <= q95"
+    },
+    "diagnostic_criteria": {
+      "primary (acceptable)": "0 divergences, R-hat < 1.01 (unrounded), bulk and tail ESS > 400 for alpha, gamma, sigma and all latent per-planet variables (diagnostics.py)",
+      "secondary (recorded, not used for acceptability)": "no draws at max tree depth 10; min BFMI > 0.3",
+      "variables_checked": [
+        "alpha",
+        "gamma",
+        "sigma",
+        "ln_radius_latent",
+        "z",
+        "ln_mass_latent"
+      ]
+    },
+    "summary_methods": {
+      "denominators": "all completed fits; separately the diagnostically acceptable fits; failed fits are counted, never treated as interval misses",
+      "mean_error": "mean of (posterior mean - true), SE = sd/sqrt(n)",
+      "rmse": "sqrt(mean squared error of the posterior mean), SE by the delta method SE(MSE)/(2 RMSE)",
+      "mean_width": "mean of q95 - q05, SE = sd/sqrt(n)",
+      "inclusion": "k/n, binomial SE sqrt(p(1-p)/n), 95 % Wilson interval",
+      "scenario_comparison": "paired by replicate: mean difference of |error| and width versus the reference scenario, SE of the paired differences (n = datasets, not fits)"
+    },
+    "retry_policy": "none in a fresh execution: every first attempt is kept; a failed fit is recorded and not re-run"
+  },
+  "status": "replicate count (300 per scenario) chosen after a 30-replicate first campaign had been examined; exploratory, not documented as group-approved",
+  "totals": {
+    "planned_datasets": 900,
+    "datasets_with_completed_fit": 900,
+    "acceptable": 865,
+    "flagged": 35,
+    "execution_attempts": 910,
+    "failed_attempts": 10
+  },
+  "attempt_history": [
+    {
+      "dataset": "double_j94",
+      "scenario": "double",
+      "replicate": 94,
+      "data_seed": 1094,
+      "mcmc_seed": 2094,
+      "original_attempt": {
+        "fit_id": "double_j94",
+        "status": "failed",
+        "error": "SamplingError: Initial evaluation of model at starting point failed!",
+        "cause": "the dataset has a measured radius <= 0; the model started ln R at log(r_obs)",
+        "models_py_sha256": "c4a3d6a777fa1cd465be49e82ed5b8410e481fd59f346b1dc198fffb507536d0",
+        "record_sha256_before_consolidation": "42c7c251bdc23bc037e884256685c75831f655ba6e3342eaedb1b3658ffc5713"
+      },
+      "fix_commit": "43a019ec8c28775b5592c06003664b027f8e522a",
+      "selected_attempt": {
+        "fit_id": "double_j94_initfix1",
+        "status": "completed",
+        "acceptable": true,
+        "models_py_sha256": "151782c0f5bb53c8bef1428b581090c1105d70a20caff83f1acab19e0e2e90bd"
+      }
+    },
+    {
+      "dataset": "double_j99",
+      "scenario": "double",
+      "replicate": 99,
+      "data_seed": 1099,
+      "mcmc_seed": 2099,
+      "original_attempt": {
+        "fit_id": "double_j99",
+        "status": "failed",
+        "error": "SamplingError: Initial evaluation of model at starting point failed!",
+        "cause": "the dataset has a measured radius <= 0; the model started ln R at log(r_obs)",
+        "models_py_sha256": "c4a3d6a777fa1cd465be49e82ed5b8410e481fd59f346b1dc198fffb507536d0",
+        "record_sha256_before_consolidation": "0bd6b73ed43199341042ef1b0b7f596b21c2cb4feb24cb83c85ac407fe8d9038"
+      },
+      "fix_commit": "43a019ec8c28775b5592c06003664b027f8e522a",
+      "selected_attempt": {
+        "fit_id": "double_j99_initfix1",
+        "status": "completed",
+        "acceptable": false,
+        "models_py_sha256": "151782c0f5bb53c8bef1428b581090c1105d70a20caff83f1acab19e0e2e90bd"
+      }
+    },
+    {
+      "dataset": "double_j108",
+      "scenario": "double",
+      "replicate": 108,
+      "data_seed": 1108,
+      "mcmc_seed": 2108,
+      "original_attempt": {
+        "fit_id": "double_j108",
+        "status": "failed",
+        "error": "SamplingError: Initial evaluation of model at starting point failed!",
+        "cause": "the dataset has a measured radius <= 0; the model started ln R at log(r_obs)",
+        "models_py_sha256": "c4a3d6a777fa1cd465be49e82ed5b8410e481fd59f346b1dc198fffb507536d0",
+        "record_sha256_before_consolidation": "e80a141ca4e5d536b34435ffa86645aa0a28c6953299243940bb622326355d83"
+      },
+      "fix_commit": "43a019ec8c28775b5592c06003664b027f8e522a",
+      "selected_attempt": {
+        "fit_id": "double_j108_initfix1",
+        "status": "completed",
+        "acceptable": true,
+        "models_py_sha256": "151782c0f5bb53c8bef1428b581090c1105d70a20caff83f1acab19e0e2e90bd"
+      }
+    },
+    {
+      "dataset": "double_j126",
+      "scenario": "double",
+      "replicate": 126,
+      "data_seed": 1126,
+      "mcmc_seed": 2126,
+      "original_attempt": {
+        "fit_id": "double_j126",
+        "status": "failed",
+        "error": "SamplingError: Initial evaluation of model at starting point failed!",
+        "cause": "the dataset has a measured radius <= 0; the model started ln R at log(r_obs)",
+        "models_py_sha256": "c4a3d6a777fa1cd465be49e82ed5b8410e481fd59f346b1dc198fffb507536d0",
+        "record_sha256_before_consolidation": "b4668244599b91a1c36674d2e7ccbb860d8244354c4f0ad11a3dd7d1f512ed56"
+      },
+      "fix_commit": "43a019ec8c28775b5592c06003664b027f8e522a",
+      "selected_attempt": {
+        "fit_id": "double_j126_initfix1",
+        "status": "completed",
+        "acceptable": true,
+        "models_py_sha256": "151782c0f5bb53c8bef1428b581090c1105d70a20caff83f1acab19e0e2e90bd"
+      }
+    },
+    {
+      "dataset": "double_j177",
+      "scenario": "double",
+      "replicate": 177,
+      "data_seed": 1177,
+      "mcmc_seed": 2177,
+      "original_attempt": {
+        "fit_id": "double_j177",
+        "status": "failed",
+        "error": "SamplingError: Initial evaluation of model at starting point failed!",
+        "cause": "the dataset has a measured radius <= 0; the model started ln R at log(r_obs)",
+        "models_py_sha256": "c4a3d6a777fa1cd465be49e82ed5b8410e481fd59f346b1dc198fffb507536d0",
+        "record_sha256_before_consolidation": "6431cad9ee2a0a3d630a5343e58779d4adba836286c18641ab20fcf548f0a616"
+      },
+      "fix_commit": "43a019ec8c28775b5592c06003664b027f8e522a",
+      "selected_attempt": {
+        "fit_id": "double_j177_initfix1",
+        "status": "completed",
+        "acceptable": true,
+        "models_py_sha256": "151782c0f5bb53c8bef1428b581090c1105d70a20caff83f1acab19e0e2e90bd"
+      }
+    },
+    {
+      "dataset": "double_j185",
+      "scenario": "double",
+      "replicate": 185,
+      "data_seed": 1185,
+      "mcmc_seed": 2185,
+      "original_attempt": {
+        "fit_id": "double_j185",
+        "status": "failed",
+        "error": "SamplingError: Initial evaluation of model at starting point failed!",
+        "cause": "the dataset has a measured radius <= 0; the model started ln R at log(r_obs)",
+        "models_py_sha256": "c4a3d6a777fa1cd465be49e82ed5b8410e481fd59f346b1dc198fffb507536d0",
+        "record_sha256_before_consolidation": "f15a4263043b1196d094de98378470b8c6c7d58899da309da653eb541f6e8388"
+      },
+      "fix_commit": "43a019ec8c28775b5592c06003664b027f8e522a",
+      "selected_attempt": {
+        "fit_id": "double_j185_initfix1",
+        "status": "completed",
+        "acceptable": true,
+        "models_py_sha256": "151782c0f5bb53c8bef1428b581090c1105d70a20caff83f1acab19e0e2e90bd"
+      }
+    },
+    {
+      "dataset": "double_j210",
+      "scenario": "double",
+      "replicate": 210,
+      "data_seed": 1210,
+      "mcmc_seed": 2210,
+      "original_attempt": {
+        "fit_id": "double_j210",
+        "status": "failed",
+        "error": "SamplingError: Initial evaluation of model at starting point failed!",
+        "cause": "the dataset has a measured radius <= 0; the model started ln R at log(r_obs)",
+        "models_py_sha256": "c4a3d6a777fa1cd465be49e82ed5b8410e481fd59f346b1dc198fffb507536d0",
+        "record_sha256_before_consolidation": "635a843ea4428e6e4146e00e5b530119b0ce4fd002500b47498cae54d8e7da0b"
+      },
+      "fix_commit": "43a019ec8c28775b5592c06003664b027f8e522a",
+      "selected_attempt": {
+        "fit_id": "double_j210_initfix1",
+        "status": "completed",
+        "acceptable": true,
+        "models_py_sha256": "151782c0f5bb53c8bef1428b581090c1105d70a20caff83f1acab19e0e2e90bd"
+      }
+    },
+    {
+      "dataset": "double_j214",
+      "scenario": "double",
+      "replicate": 214,
+      "data_seed": 1214,
+      "mcmc_seed": 2214,
+      "original_attempt": {
+        "fit_id": "double_j214",
+        "status": "failed",
+        "error": "SamplingError: Initial evaluation of model at starting point failed!",
+        "cause": "the dataset has a measured radius <= 0; the model started ln R at log(r_obs)",
+        "models_py_sha256": "c4a3d6a777fa1cd465be49e82ed5b8410e481fd59f346b1dc198fffb507536d0",
+        "record_sha256_before_consolidation": "87197575d528ea0890985cd38ff5aa4475b819fe539fac0421f3879944eb1ccd"
+      },
+      "fix_commit": "43a019ec8c28775b5592c06003664b027f8e522a",
+      "selected_attempt": {
+        "fit_id": "double_j214_initfix1",
+        "status": "completed",
+        "acceptable": true,
+        "models_py_sha256": "151782c0f5bb53c8bef1428b581090c1105d70a20caff83f1acab19e0e2e90bd"
+      }
+    },
+    {
+      "dataset": "double_j220",
+      "scenario": "double",
+      "replicate": 220,
+      "data_seed": 1220,
+      "mcmc_seed": 2220,
+      "original_attempt": {
+        "fit_id": "double_j220",
+        "status": "failed",
+        "error": "SamplingError: Initial evaluation of model at starting point failed!",
+        "cause": "the dataset has a measured radius <= 0; the model started ln R at log(r_obs)",
+        "models_py_sha256": "c4a3d6a777fa1cd465be49e82ed5b8410e481fd59f346b1dc198fffb507536d0",
+        "record_sha256_before_consolidation": "92c98a6eeda5cc2319911257c579429c7b7f7630bd5571ecf62bfc77c3abf076"
+      },
+      "fix_commit": "43a019ec8c28775b5592c06003664b027f8e522a",
+      "selected_attempt": {
+        "fit_id": "double_j220_initfix1",
+        "status": "completed",
+        "acceptable": true,
+        "models_py_sha256": "151782c0f5bb53c8bef1428b581090c1105d70a20caff83f1acab19e0e2e90bd"
+      }
+    },
+    {
+      "dataset": "double_j273",
+      "scenario": "double",
+      "replicate": 273,
+      "data_seed": 1273,
+      "mcmc_seed": 2273,
+      "original_attempt": {
+        "fit_id": "double_j273",
+        "status": "failed",
+        "error": "SamplingError: Initial evaluation of model at starting point failed!",
+        "cause": "the dataset has a measured radius <= 0; the model started ln R at log(r_obs)",
+        "models_py_sha256": "c4a3d6a777fa1cd465be49e82ed5b8410e481fd59f346b1dc198fffb507536d0",
+        "record_sha256_before_consolidation": "eb2e62748e28d4dc1caca98183c997fdcbfd25a49784d5eb17a607153bcdf618"
+      },
+      "fix_commit": "43a019ec8c28775b5592c06003664b027f8e522a",
+      "selected_attempt": {
+        "fit_id": "double_j273_initfix1",
+        "status": "completed",
+        "acceptable": true,
+        "models_py_sha256": "151782c0f5bb53c8bef1428b581090c1105d70a20caff83f1acab19e0e2e90bd"
+      }
+    }
+  ],
+  "provenance": {
+    "summary": "Consolidated, without refitting, from three executions of the same design. Each record is a byte copy of the record written when the fit ran; its fingerprint is the original one (it includes the models.py hash of that time). manifest.csv links every record to its execution.",
+    "models_py_sha256": {
+      "before_initialisation_fix": "c4a3d6a777fa1cd465be49e82ed5b8410e481fd59f346b1dc198fffb507536d0",
+      "after_initialisation_fix": "151782c0f5bb53c8bef1428b581090c1105d70a20caff83f1acab19e0e2e90bd",
+      "fix_commit": "43a019ec8c28775b5592c06003664b027f8e522a",
+      "fix": "a measured radius <= 0 starts ln R at the prior centre instead of log(r_obs); all other starting values, the likelihood, priors and parameterisation unchanged"
+    },
+    "executions": [
+      {
+        "name": "original_30",
+        "replicates": "1-30",
+        "fits": 90,
+        "historical_output": "results/recovery_campaign/",
+        "run": {
+          "command": "python scripts/10_recovery_campaign.py",
+          "git_commit": "fecfcab10db1e7206dc3443740e6d9df04f92a84",
+          "git_branch": "mariasole/wp1-completion",
+          "sources": {
+            "src/exoplanets_bayesian/models.py": {
+              "sha256": "c4a3d6a777fa1cd465be49e82ed5b8410e481fd59f346b1dc198fffb507536d0",
+              "uncommitted_changes": false
+            },
+            "src/exoplanets_bayesian/simulation.py": {
+              "sha256": "8912ec55cb46f7c2298f8c8d39c0d065aac685b3e8378fd34ac6188f3f155305",
+              "uncommitted_changes": false
+            },
+            "src/exoplanets_bayesian/validation.py": {
+              "sha256": "ed3d3f720ae8dd9ca928363dc4beb9f0051f2577882cdf1fde84ece9d2aabc57",
+              "uncommitted_changes": true
+            },
+            "src/exoplanets_bayesian/diagnostics.py": {
+              "sha256": "d4c1e3d89bed13f6b0b57d502b26a51820c7d172905da85da29463f022a51d92",
+              "uncommitted_changes": false
+            },
+            "src/exoplanets_bayesian/data.py": {
+              "sha256": "b38479359305d8e3bff6a76aed66cca74b84baa70f76fec0bf811ea002ba154f",
+              "uncommitted_changes": true
+            },
+            "scripts/10_recovery_campaign.py": {
+              "sha256": "7390bf1fad2cbed504d25637b961b606f3fa5841953021d9ae9ba225d9020356",
+              "uncommitted_changes": true
+            }
+          },
+          "inputs": {
+            "planet_sample.csv": "e9f673b6a02a89dc6b16643ce53cefd211a2c628d793d3e9feac9e33463a1211"
+          },
+          "software": {
+            "python": "3.12.16",
+            "platform": "macOS-26.7.3-arm64-arm-64bit",
+            "pymc": "5.26.1",
+            "arviz": "0.23.4",
+            "numpy": "2.5.4",
+            "pandas": "3.1.0"
+          },
+          "fits_in_this_run": 90,
+          "records_on_disk": 90,
+          "status_counts": {
+            "completed": 90
+          },
+          "acceptable": 86,
+          "runtime_seconds_this_run": 1031.3,
+          "sum_of_fit_seconds": 1060.6
+        }
+      },
+      {
+        "name": "extended_300",
+        "replicates": "31-300",
+        "fits": 810,
+        "historical_output": "results/recovery_campaign_300/ (removed after consolidation)",
+        "decision": "extension decided after the original 30-replicate campaign had been run and examined, to reduce the Monte Carlo (finite-replicate) uncertainty of its summaries; not the original pre-specified design and not documented as group-approved",
+        "invocations": [
+          {
+            "command": "python scripts/10_recovery_campaign.py --extended --replicates 31",
+            "jobs": 1,
+            "new_replicates_requested": "31..31",
+            "worker_exit_codes": [],
+            "git_commit": "aae131f1915293dfb36091bf8793002cd8d03e80",
+            "git_branch": "mariasole/wp1-completion",
+            "sources": {
+              "src/exoplanets_bayesian/models.py": {
+                "sha256": "c4a3d6a777fa1cd465be49e82ed5b8410e481fd59f346b1dc198fffb507536d0",
+                "uncommitted_changes": false
+              },
+              "src/exoplanets_bayesian/simulation.py": {
+                "sha256": "8912ec55cb46f7c2298f8c8d39c0d065aac685b3e8378fd34ac6188f3f155305",
+                "uncommitted_changes": false
+              },
+              "src/exoplanets_bayesian/validation.py": {
+                "sha256": "51be43775dd2bd54b2e07c98e1781c538f7791b0ac37b247397c0f86dc52e81f",
+                "uncommitted_changes": true
+              },
+              "src/exoplanets_bayesian/diagnostics.py": {
+                "sha256": "d4c1e3d89bed13f6b0b57d502b26a51820c7d172905da85da29463f022a51d92",
+                "uncommitted_changes": false
+              },
+              "src/exoplanets_bayesian/data.py": {
+                "sha256": "b38479359305d8e3bff6a76aed66cca74b84baa70f76fec0bf811ea002ba154f",
+                "uncommitted_changes": false
+              },
+              "scripts/10_recovery_campaign.py": {
+                "sha256": "caa6f7f2201005a26e40e8715fc9135908fe4fbae957aea2222f1dcd35fe3219",
+                "uncommitted_changes": true
+              }
+            },
+            "inputs": {
+              "planet_sample.csv": "e9f673b6a02a89dc6b16643ce53cefd211a2c628d793d3e9feac9e33463a1211"
+            },
+            "software": {
+              "python": "3.12.16",
+              "platform": "macOS-26.7.3-arm64-arm-64bit",
+              "pymc": "5.26.1",
+              "arviz": "0.23.4",
+              "numpy": "2.5.4",
+              "pandas": "3.1.0"
+            },
+            "diagnostic_thresholds": {
+              "r_hat_max": 1.01,
+              "ess_min": 400,
+              "divergences": 0,
+              "max_tree_depth_limit": 10,
+              "comparison": "unrounded: r_hat < r_hat_max, ess_bulk and ess_tail > ess_min",
+              "variables_checked": [
+                "alpha",
+                "gamma",
+                "sigma",
+                "ln_radius_latent",
+                "z",
+                "ln_mass_latent"
+              ]
+            },
+            "inventory_before": {
+              "records_present": 0,
+              "records_missing": 810,
+              "partial_files": []
+            },
+            "pairing_check": {
+              "truth_mismatches": 0,
+              "max_z_difference": 2.353672812205332e-14,
+              "max_scaled_error_difference": 0.0,
+              "replicates": 300,
+              "datasets": 900
+            },
+            "parent_records_unchanged": true,
+            "runtime_seconds_this_run": 18.2,
+            "records": 93,
+            "reused": 90,
+            "new_records_on_disk": 3,
+            "status_counts": {
+              "completed": 93
+            },
+            "acceptable": 89,
+            "per_scenario": [
+              {
+                "scenario": "half",
+                "planned": 300,
+                "reused": 30,
+                "newly_attempted": 1,
+                "completed": 31,
+                "failed": 0,
+                "acceptable": 29,
+                "flagged": 2,
+                "missing": 269
+              },
+              {
+                "scenario": "reference",
+                "planned": 300,
+                "reused": 30,
+                "newly_attempted": 1,
+                "completed": 31,
+                "failed": 0,
+                "acceptable": 30,
+                "flagged": 1,
+                "missing": 269
+              },
+              {
+                "scenario": "double",
+                "planned": 300,
+                "reused": 30,
+                "newly_attempted": 1,
+                "completed": 31,
+                "failed": 0,
+                "acceptable": 30,
+                "flagged": 1,
+                "missing": 269
+              }
+            ],
+            "sum_of_new_fit_seconds": 18.1
+          },
+          {
+            "command": "python scripts/10_recovery_campaign.py --extended --jobs 2",
+            "jobs": 2,
+            "new_replicates_requested": "31..300",
+            "worker_exit_codes": [
+              0,
+              0
+            ],
+            "git_commit": "aae131f1915293dfb36091bf8793002cd8d03e80",
+            "git_branch": "mariasole/wp1-completion",
+            "sources": {
+              "src/exoplanets_bayesian/models.py": {
+                "sha256": "c4a3d6a777fa1cd465be49e82ed5b8410e481fd59f346b1dc198fffb507536d0",
+                "uncommitted_changes": false
+              },
+              "src/exoplanets_bayesian/simulation.py": {
+                "sha256": "8912ec55cb46f7c2298f8c8d39c0d065aac685b3e8378fd34ac6188f3f155305",
+                "uncommitted_changes": false
+              },
+              "src/exoplanets_bayesian/validation.py": {
+                "sha256": "51be43775dd2bd54b2e07c98e1781c538f7791b0ac37b247397c0f86dc52e81f",
+                "uncommitted_changes": true
+              },
+              "src/exoplanets_bayesian/diagnostics.py": {
+                "sha256": "d4c1e3d89bed13f6b0b57d502b26a51820c7d172905da85da29463f022a51d92",
+                "uncommitted_changes": false
+              },
+              "src/exoplanets_bayesian/data.py": {
+                "sha256": "b38479359305d8e3bff6a76aed66cca74b84baa70f76fec0bf811ea002ba154f",
+                "uncommitted_changes": false
+              },
+              "scripts/10_recovery_campaign.py": {
+                "sha256": "caa6f7f2201005a26e40e8715fc9135908fe4fbae957aea2222f1dcd35fe3219",
+                "uncommitted_changes": true
+              }
+            },
+            "inputs": {
+              "planet_sample.csv": "e9f673b6a02a89dc6b16643ce53cefd211a2c628d793d3e9feac9e33463a1211"
+            },
+            "software": {
+              "python": "3.12.16",
+              "platform": "macOS-26.7.3-arm64-arm-64bit",
+              "pymc": "5.26.1",
+              "arviz": "0.23.4",
+              "numpy": "2.5.4",
+              "pandas": "3.1.0"
+            },
+            "diagnostic_thresholds": {
+              "r_hat_max": 1.01,
+              "ess_min": 400,
+              "divergences": 0,
+              "max_tree_depth_limit": 10,
+              "comparison": "unrounded: r_hat < r_hat_max, ess_bulk and ess_tail > ess_min",
+              "variables_checked": [
+                "alpha",
+                "gamma",
+                "sigma",
+                "ln_radius_latent",
+                "z",
+                "ln_mass_latent"
+              ]
+            },
+            "inventory_before": {
+              "records_present": 3,
+              "records_missing": 807,
+              "partial_files": []
+            },
+            "pairing_check": {
+              "truth_mismatches": 0,
+              "max_z_difference": 2.353672812205332e-14,
+              "max_scaled_error_difference": 0.0,
+              "replicates": 300,
+              "datasets": 900
+            },
+            "parent_records_unchanged": true,
+            "runtime_seconds_this_run": 3564.0,
+            "records": 900,
+            "reused": 90,
+            "new_records_on_disk": 810,
+            "status_counts": {
+              "completed": 890,
+              "failed": 10
+            },
+            "acceptable": 856,
+            "per_scenario": [
+              {
+                "scenario": "half",
+                "planned": 300,
+                "reused": 30,
+                "newly_attempted": 270,
+                "completed": 300,
+                "failed": 0,
+                "acceptable": 278,
+                "flagged": 22,
+                "missing": 0
+              },
+              {
+                "scenario": "reference",
+                "planned": 300,
+                "reused": 30,
+                "newly_attempted": 270,
+                "completed": 300,
+                "failed": 0,
+                "acceptable": 296,
+                "flagged": 4,
+                "missing": 0
+              },
+              {
+                "scenario": "double",
+                "planned": 300,
+                "reused": 30,
+                "newly_attempted": 270,
+                "completed": 290,
+                "failed": 10,
+                "acceptable": 282,
+                "flagged": 8,
+                "missing": 0
+              }
+            ],
+            "sum_of_new_fit_seconds": 7083.7
+          }
+        ]
+      },
+      {
+        "name": "initfix_followup",
+        "fits": 10,
+        "historical_output": "results/recovery_campaign_300_initfix/ (removed after consolidation)",
+        "rules": {
+          "scope": "exactly the failed datasets listed in 'fits'; the 890 completed fits are reused unchanged",
+          "reason": "the attempts address the initialisation defect, irrespective of their recovery outcome",
+          "attempts": "one new attempt per failed dataset; no further retries if it fails or is flagged",
+          "flagged_fits": "the 34 diagnostically flagged completed fits are not retried or replaced",
+          "originals": "original records, summaries and traces are read only; failures stay in the history",
+          "settings": "original dataset spec, data seed, MCMC seed and sampling settings; only observations and uncertainties are passed to the model"
+        },
+        "compatibility": {
+          "fix_commit_in_HEAD": true,
+          "models_py_sha256_old": "c4a3d6a777fa1cd465be49e82ed5b8410e481fd59f346b1dc198fffb507536d0",
+          "models_py_sha256_new": "151782c0f5bb53c8bef1428b581090c1105d70a20caff83f1acab19e0e2e90bd",
+          "other_recorded_sources_unchanged": {
+            "src/exoplanets_bayesian/simulation.py": true,
+            "src/exoplanets_bayesian/validation.py": "changed only by the appended follow-up section (prefix SHA-256 = recorded)",
+            "src/exoplanets_bayesian/diagnostics.py": true,
+            "src/exoplanets_bayesian/data.py": true,
+            "scripts/10_recovery_campaign.py": true
+          },
+          "design_unchanged": {
+            "generator": true,
+            "model_priors": true,
+            "sampling": true,
+            "scenarios": true,
+            "data_seed": true,
+            "mcmc_seed": true,
+            "estimators": true,
+            "diagnostic_criteria": true,
+            "summary_methods": true
+          },
+          "stored_fingerprints_match_recorded_configuration": 900,
+          "stored_fingerprints_match_current_sources": 0,
+          "regenerated_datasets_reproduce_records": 900,
+          "completed_with_all_r_obs_positive": 890,
+          "failed_with_nonpositive_r_obs": 10,
+          "completed_identical_initial_point": 890,
+          "failed_new_start_finite": 10,
+          "logp_identical_spot_check": true,
+          "logp_spot_check_fits": [
+            "half_j01",
+            "reference_j01",
+            "double_j01",
+            "half_j150",
+            "reference_j150",
+            "double_j150",
+            "half_j300",
+            "reference_j300",
+            "double_j300",
+            "double_j94",
+            "double_j99"
+          ],
+          "pairing_check": {
+            "truth_mismatches": 0,
+            "max_z_difference": 2.353672812205332e-14,
+            "max_scaled_error_difference": 0.0,
+            "replicates": 300,
+            "datasets": 900
+          }
+        },
+        "statement": "statistical model unchanged (same likelihood, priors, parameterisation, data and uncertainty treatment); only the starting value of ln R for measured radii <= 0 differs. Completed fits are compatible because their starting points are identical, but their fingerprints (which include the models.py hash) no longer match the current source; they are reused with their original provenance, not relabelled. Equal seeds and starting points make identical results expected, but bitwise identity was not re-verified by refitting.",
+        "invocations": [
+          {
+            "command": "python scripts/11_recovery_initfix_followup.py --limit 1",
+            "git_commit": "2fbde1d61c3cd6a1552f5101c28709ba50a3b391",
+            "git_branch": "mariasole/wp1-completion",
+            "sources": {
+              "src/exoplanets_bayesian/models.py": {
+                "sha256": "151782c0f5bb53c8bef1428b581090c1105d70a20caff83f1acab19e0e2e90bd",
+                "uncommitted_changes": false
+              },
+              "src/exoplanets_bayesian/simulation.py": {
+                "sha256": "8912ec55cb46f7c2298f8c8d39c0d065aac685b3e8378fd34ac6188f3f155305",
+                "uncommitted_changes": false
+              },
+              "src/exoplanets_bayesian/validation.py": {
+                "sha256": "04a52674ebe5190861ee96d750d2ec5def86d7ce75f71e14de1bd09f45f1bb0c",
+                "uncommitted_changes": true
+              },
+              "src/exoplanets_bayesian/diagnostics.py": {
+                "sha256": "d4c1e3d89bed13f6b0b57d502b26a51820c7d172905da85da29463f022a51d92",
+                "uncommitted_changes": false
+              },
+              "src/exoplanets_bayesian/data.py": {
+                "sha256": "b38479359305d8e3bff6a76aed66cca74b84baa70f76fec0bf811ea002ba154f",
+                "uncommitted_changes": false
+              },
+              "scripts/10_recovery_campaign.py": {
+                "sha256": "caa6f7f2201005a26e40e8715fc9135908fe4fbae957aea2222f1dcd35fe3219",
+                "uncommitted_changes": true
+              },
+              "scripts/11_recovery_initfix_followup.py": {
+                "sha256": "6bc18c4856ac4806a2e28110f74c7d592d3bb650e3b44d1829e60e3e4c972241",
+                "uncommitted_changes": true
+              }
+            },
+            "inputs": {
+              "planet_sample.csv": "e9f673b6a02a89dc6b16643ce53cefd211a2c628d793d3e9feac9e33463a1211"
+            },
+            "software": {
+              "python": "3.12.16",
+              "platform": "macOS-26.7.3-arm64-arm-64bit",
+              "pymc": "5.26.1",
+              "arviz": "0.23.4",
+              "numpy": "2.5.4",
+              "pandas": "3.1.0"
+            },
+            "fits_requested": [
+              "double_j94_initfix1"
+            ],
+            "followup_records_on_disk": 1,
+            "status_counts": {
+              "completed": 1
+            },
+            "acceptable": 1,
+            "fit_seconds_this_run": 7.8,
+            "total_seconds_this_run": 43.5
+          },
+          {
+            "command": "python scripts/11_recovery_initfix_followup.py",
+            "git_commit": "2fbde1d61c3cd6a1552f5101c28709ba50a3b391",
+            "git_branch": "mariasole/wp1-completion",
+            "sources": {
+              "src/exoplanets_bayesian/models.py": {
+                "sha256": "151782c0f5bb53c8bef1428b581090c1105d70a20caff83f1acab19e0e2e90bd",
+                "uncommitted_changes": false
+              },
+              "src/exoplanets_bayesian/simulation.py": {
+                "sha256": "8912ec55cb46f7c2298f8c8d39c0d065aac685b3e8378fd34ac6188f3f155305",
+                "uncommitted_changes": false
+              },
+              "src/exoplanets_bayesian/validation.py": {
+                "sha256": "04a52674ebe5190861ee96d750d2ec5def86d7ce75f71e14de1bd09f45f1bb0c",
+                "uncommitted_changes": true
+              },
+              "src/exoplanets_bayesian/diagnostics.py": {
+                "sha256": "d4c1e3d89bed13f6b0b57d502b26a51820c7d172905da85da29463f022a51d92",
+                "uncommitted_changes": false
+              },
+              "src/exoplanets_bayesian/data.py": {
+                "sha256": "b38479359305d8e3bff6a76aed66cca74b84baa70f76fec0bf811ea002ba154f",
+                "uncommitted_changes": false
+              },
+              "scripts/10_recovery_campaign.py": {
+                "sha256": "caa6f7f2201005a26e40e8715fc9135908fe4fbae957aea2222f1dcd35fe3219",
+                "uncommitted_changes": true
+              },
+              "scripts/11_recovery_initfix_followup.py": {
+                "sha256": "6bc18c4856ac4806a2e28110f74c7d592d3bb650e3b44d1829e60e3e4c972241",
+                "uncommitted_changes": true
+              }
+            },
+            "inputs": {
+              "planet_sample.csv": "e9f673b6a02a89dc6b16643ce53cefd211a2c628d793d3e9feac9e33463a1211"
+            },
+            "software": {
+              "python": "3.12.16",
+              "platform": "macOS-26.7.3-arm64-arm-64bit",
+              "pymc": "5.26.1",
+              "arviz": "0.23.4",
+              "numpy": "2.5.4",
+              "pandas": "3.1.0"
+            },
+            "fits_requested": [
+              "double_j94_initfix1",
+              "double_j99_initfix1",
+              "double_j108_initfix1",
+              "double_j126_initfix1",
+              "double_j177_initfix1",
+              "double_j185_initfix1",
+              "double_j210_initfix1",
+              "double_j214_initfix1",
+              "double_j220_initfix1",
+              "double_j273_initfix1"
+            ],
+            "followup_records_on_disk": 10,
+            "status_counts": {
+              "completed": 10
+            },
+            "acceptable": 9,
+            "fit_seconds_this_run": 56.7,
+            "total_seconds_this_run": 94.0
+          }
+        ]
+      }
+    ]
+  },
+  "consolidation": {
+    "date": "2026-12-08",
+    "method": "selected record per dataset (the completed follow-up for the 10 initialisation failures, otherwise the original record) copied byte for byte; traces moved to results/traces/recovery_final/ with SHA-256 checked before and after; no fitting",
+    "records": 900,
+    "traces": 900
+  }
+}
