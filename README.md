@@ -50,7 +50,7 @@ m_pred = models.predict_heldout(idata, sample, test_idx, random_seed=2)  # obser
   (`models.TARGET_ACCEPT`; PyMC's default 0.8 gave one divergence in the full-sample fit).
   They do not check divergences; look at `idata.sample_stats["diverging"]` for every fit
   (e.g. every fold).
-- Worked example: `notebooks/02_theo_model_interface_example.ipynb`.
+- Used by the cross-validation: `validation.py`, run by `scripts/04_cross_validate_models.py`.
 
 The fitted relation (all 42 planets, the same sampler settings and seed as scripts 04
 and 05) is made with:
